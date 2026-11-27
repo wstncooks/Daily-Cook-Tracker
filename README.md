@@ -1,0 +1,25 @@
+# Daily Cook Tracker
+
+A shared planner for two people: tasks, goals, habits, a weekly check-in, and Whatnot live-stream sales tracking.
+
+## Use it
+
+- **Shared online version (recommended):** the published Claude artifact syncs live between both of you. Share it with your partner as an **Editor** from the Share menu.
+- **Standalone version:** open `index.html` in any browser (or host it with GitHub Pages). Data is saved in that browser only. Use *Settings → Export backup* to move data between devices.
+
+## Features
+
+- **Today:** each person's focus and mood, today's and overdue tasks, habits, sales snapshot with goal pace, the week at a glance, and shoutouts to each other.
+- **Tasks:** plan by day, week, month, quarter, year or someday. Filter by person. Repeating tasks (daily, weekdays, weekly, every 2 weeks, monthly).
+  Quick-add understands `tomorrow`, `fri`, `12/24`, `this week`, `next month`, `!high`, `#business`, `@name`, `@both`, `every day`.
+- **Goals:** counters, milestone checklists, and **Whatnot sales goals** that track automatically (gross, profit, items, streams or hours live) with an on-pace marker and "$ per day / per stream to hit it".
+- **Sales:** gross, profit after fees, items, per-stream and per-hour stats, a sales chart, best weekday and time slot, and a full stream log.
+- **Go Live:** a tap-to-log keypad during a stream. Timer, running total, $/hour and target progress. Your partner sees it update live. Ending the stream saves it to the log.
+- **Whatnot CSV import:** works with the livestream report (one row per show) or an orders export (one row per item, grouped into streams). Columns are auto-detected and editable; already-imported shows are skipped.
+- **Habits:** shared or individual, with weekly targets, streaks and a 16-week grid.
+- **Calendar:** month view with tasks and daily sales.
+- **Weekly check-in:** wins, struggles, gratitude and next week's top 3, next to that week's stats.
+
+## Development
+
+`src/app.html` is the source. Run `node scripts/build.mjs` to regenerate `index.html`.
