@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game master phones</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font: 16px/1.5 system-ui, sans-serif; background: #14171a; color: #eceae4; max-width: 640px; margin: 0 auto; padding: 24px 16px; }
+  h1 { font-size: 1.5rem; }
+  form, article { background: #1f2428; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  label { display: grid; gap: 4px; }
+  select, button { font: inherit; padding: 10px 14px; border-radius: 8px; border: 1px solid #48525a; background: #2a3137; color: inherit; min-width: 0; }
+  button { cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  form button { grid-column: 1 / -1; background: #e2a93b; border-color: #e2a93b; color: #1b1608; font-weight: 600; }
+  ul { padding-left: 20px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  #error { color: #ff9c8a; min-height: 1.5em; }
+</style>
+</head>
+<body>
+<h1>Game master phones</h1>
+<form id="start">
+  <label>First phone <select id="a"></select></label>
+  <label>Second phone <select id="b"></select></label>
+  <button>Ring both phones</button>
+</form>
+<p id="error" role="alert"></p>
+<section id="calls" aria-label="Calls"></section>
+<script>
+const $ = (id) => document.getElementById(id);
+const LABEL = { ringing: 'Waiting for players', live: 'Players connected', ended: 'Ended' };
+let last = '';
+
+async function api(path, body) {
+  const res = await fetch('/api' + path, body && {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error);
+  return data;
+}
+async function act(path, body) {
+  $('error').textContent = '';
+  try { await api(path, body); } catch (e) { $('error').textContent = e.message; }
+  refresh();
+}
+function el(tag, text) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  return node;
+}
+function button(text, path, disabled) {
+  const b = el('button', text);
+  b.disabled = disabled;
+  b.onclick = () => { b.disabled = true; act(path, {}); };
+  return b;
+}
+function card(s) {
+  const box = el('article');
+  box.append(el('strong', LABEL[s.state] + (s.reason ? ` (${s.reason})` : '')));
+  const list = el('ul');
+  for (const l of s.legs) list.append(el('li', `${l.name}: ${l.status}${l.consentedAt ? ', agreed' : ''}`));
+  if (s.gm) list.append(el('li', `Your phone: ${s.gm}`));
+  box.append(list);
+  if (s.state !== 'ended') {
+    const row = el('div');
+    row.className = 'actions';
+    const listening = ['queued', 'ringing', 'in-progress'].includes(s.gm);
+    row.append(button('Listen in', `/calls/${s.id}/listen`, s.state !== 'live' || listening),
+               button('End call', `/calls/${s.id}/end`, false));
+    box.append(row);
+  }
+  return box;
+}
+async function refresh() {
+  try {
+    const state = await api('/state');
+    if (!$('a').options.length) {
+      for (const id of ['a', 'b']) for (const p of state.phones) $(id).add(new Option(p.name, p.id));
+      if (state.phones.length > 1) $('b').selectedIndex = 1;
+    }
+    const json = JSON.stringify(state.sessions);
+    if (json !== last) {
+      last = json;
+      $('calls').replaceChildren(...state.sessions.map(card));
+    }
+  } catch { $('error').textContent = 'Lost contact with the server.'; }
+}
+$('start').onsubmit = (e) => {
+  e.preventDefault();
+  act('/calls', { a: Number($('a').value), b: Number($('b').value) });
+};
+refresh();
+setInterval(refresh, 1500);
+</script>
+</body>
+</html>
