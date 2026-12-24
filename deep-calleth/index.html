@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Deep calleth</title>
+<meta name="claude:search" content="A daily scripture trivia game about rare answers, in the style of Krillion. Each dive has seven prompts with 25 seconds apiece, on the King James Bible, Book of Mormon, Doctrine and Covenants, Pearl of Great Price and Latter-day Saint history. The rarer a valid answer, the deeper a Jaredite barge sinks through an illustrated sea, past Jonah's fish and Leviathan. Has a daily dive, unlimited free dives by volume, and a no-clock option.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=IM+Fell+English&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#062033;--foam:#f2fbfa;--mist:#b4d6da;--glow:#fff0a0;--coral:#ff9270;--s:73%}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:#020b16;color:var(--foam);font:500 17px/1.45 "Alegreya Sans",Candara,sans-serif;overflow:hidden}
+h1,h2,.big{font-family:"IM Fell English",Georgia,serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+p{margin:0}
+#sea{position:fixed;inset:0;overflow:hidden}
+#world{position:absolute;inset:0;transition:transform 2.2s cubic-bezier(.45,.05,.2,1);will-change:transform}
+#sky{position:absolute;left:0;right:0;top:0;height:var(--s);background:linear-gradient(#0f4560,#2f7d8c 45%,#f0a184 88%,#ffd0a0)}
+#water{position:absolute;left:0;right:0;top:var(--s);height:4600px;background:linear-gradient(#1f8f9c,#127389 9%,#0b5474 24%,#083a5c 42%,#062642 60%,#04162b 76%,#020b16)}
+#world svg{position:absolute;display:block;overflow:visible}
+.mark{position:absolute;font-size:15px;color:var(--mist);line-height:1.2;white-space:nowrap}
+.mark b{display:block;color:var(--foam);font:400 19px/1.1 "IM Fell English",Georgia,serif}
+#barge{position:absolute;left:50%;top:var(--s);width:190px;margin:-52px 0 0 -95px;animation:bob 5s ease-in-out infinite alternate}
+#halo{position:absolute;left:50%;top:var(--s);width:620px;height:620px;margin:-310px 0 0 -310px;background:radial-gradient(circle,#fff0a04d,#fff0a014 38%,#fff0a000 68%);opacity:0;transition:opacity 2s}
+@keyframes bob{from{transform:translateY(-4px) rotate(-1.6deg)}to{transform:translateY(5px) rotate(1.8deg)}}
+.bub{position:absolute;left:50%;top:var(--s);border:1.5px solid #ffffff8c;border-radius:50%;opacity:0}
+.go .bub{animation:up 2.2s ease-in}
+@keyframes up{10%{opacity:.9}100%{opacity:0;transform:translateY(-380px)}}
+#ui{position:relative;height:100%;max-width:640px;margin:auto;padding:max(12px,env(safe-area-inset-top,0px)) 16px 14px;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+#ui>*{pointer-events:auto}
+#top{display:flex;justify-content:space-between;align-items:center;min-height:44px;text-shadow:0 1px 6px #04283acc}
+#top .big{font-size:27px;font-variant-numeric:tabular-nums}
+section{overflow-y:auto;overscroll-behavior:contain}
+#play,#end,#help{background:#05223af0;border-radius:18px;padding:18px 20px 20px}
+#home{text-align:center;display:grid;gap:12px;justify-items:center;padding-top:1vh;text-shadow:0 1px 8px #0b3a4e99}
+#home h1{font-size:clamp(46px,12vw,68px)}
+#home>p{font-size:19px;max-width:27em;line-height:1.3}
+button,label.ck{font:inherit;min-height:44px;border-radius:12px;cursor:pointer}
+button{border:0;padding:9px 18px;font-weight:700;background:#0c4766;color:var(--foam)}
+button:hover{background:#125a7f}
+button.main{background:var(--glow);color:var(--ink);font-size:20px;font-weight:800;padding:12px 28px}
+button.main:hover{background:#fff7c9}
+button.txt{background:none;text-decoration:underline;text-underline-offset:3px;padding:8px}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#home .row{justify-content:center}
+#vols button{padding:6px 14px;background:#06304ccc;text-shadow:none}
+#vols button[aria-pressed=true]{background:var(--foam);color:var(--ink)}
+label.ck{display:inline-flex;gap:9px;align-items:center;padding:0 8px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--glow);color-scheme:light}
+#stones{display:grid;grid-template-columns:repeat(16,1fr);gap:4px;margin-bottom:14px}
+#stones i{height:9px;border-radius:5px;background:var(--glow);transition:background .3s}
+#stones i.out{background:#124360}
+#stones.low i:not(.out){background:var(--coral)}
+#q{font-size:clamp(25px,6vw,33px)}
+#rule{color:var(--mist);margin-top:5px}
+form{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:14px}
+#ans{font:700 20px "Alegreya Sans",Candara,sans-serif;height:52px;padding:0 14px;border:0;border-radius:12px;background:var(--foam);color:var(--ink);width:100%}
+#msg:empty{display:none}
+#msg{margin-top:8px;color:var(--coral);font-weight:700}
+#gain{font-size:clamp(28px,7.6vw,40px);margin-top:12px}
+#res .main{margin-top:14px}
+.deep{list-style:none;margin:10px 0 0;padding:0}
+.deep li{display:flex;justify-content:space-between;gap:14px;padding:5px 0;border-top:1px solid #1a4d6b}
+.deep span{color:var(--mist);text-align:right}
+#log{list-style:none;margin:14px 0;padding:0}
+#log li{display:grid;grid-template-columns:1fr auto;gap:0 12px;padding:8px 0;border-top:1px solid #1a4d6b}
+#log small{font-size:15px;color:var(--mist);line-height:1.25}
+#log b{font-size:19px}
+#log em,#log small:last-child{text-align:right}
+#log em{font-style:normal;font-weight:800;color:var(--glow);font-variant-numeric:tabular-nums}
+#log .no em,#log .no b{color:var(--coral)}
+#tot{font-size:clamp(46px,13vw,66px)}
+#depth,#tot,#gain{font-family:"Alegreya Sans",Candara,sans-serif;font-weight:800;font-variant-numeric:lining-nums tabular-nums}
+#help h2{font-size:30px;margin-bottom:8px}#help p{margin-top:10px}
+#help ol{padding:0;margin:12px 0;list-style:none}
+#help li{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #1a4d6b;padding:5px 0}
+@media(max-height:620px){:root{--s:80%}#home{gap:7px}#home h1{font-size:42px}#home>p{font-size:17px}#world>svg:nth-of-type(-n+2){display:none}}
+@media(prefers-reduced-motion:reduce){#world,#halo{transition:none}#barge,.go .bub{animation:none}}
+</style></head><body>
+<div id="sea" aria-hidden="true">
+ <div id="world"><div id="sky"></div><div id="water"></div></div>
+ <div id="halo"></div>
+ <div id="bubs"></div>
+ <svg id="barge" viewBox="0 0 190 104">
+  <defs><linearGradient id="hull" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#c9824e"/><stop offset="1" stop-color="#6b3527"/></linearGradient></defs>
+  <path d="M3 45C22 8 58 6 95 6s73 2 92 39c1 5-4 6-6 10-17 32-50 43-86 43S26 87 9 55C7 51 2 50 3 45Z" fill="url(#hull)"/>
+  <path d="M9 55c17 32 50 43 86 43s69-11 86-43c-30 17-55 22-86 22S39 72 9 55Z" fill="#4b2320" opacity=".65"/>
+  <g fill="none" stroke="#5a2b22" stroke-width="2" opacity=".75"><path d="M14 33C48 24 142 24 176 33M4 48c50 13 132 13 182 0M18 68c44 13 110 13 154 0"/><path d="M52 11C38 36 40 68 58 92M138 11c14 25 12 57-6 81"/></g>
+  <path d="M22 25C42 11 66 9 95 9s53 2 73 16" fill="none" stroke="#efb27c" stroke-width="3" stroke-linecap="round"/>
+  <rect x="81" y="0" width="28" height="10" rx="4" fill="#7d4331"/><rect x="81" y="0" width="28" height="4" rx="2" fill="#dc9a66"/>
+  <g fill="#4b2320"><circle cx="33" cy="44" r="12"/><circle cx="74" cy="46" r="14"/><circle cx="117" cy="46" r="14"/><circle cx="158" cy="44" r="12"/></g>
+  <g fill="#fff0a0"><circle cx="33" cy="44" r="8"/><circle cx="74" cy="46" r="10"/><circle cx="117" cy="46" r="10"/><circle cx="158" cy="44" r="8"/></g>
+  <g fill="#fff"><circle cx="31" cy="42" r="3"/><circle cx="71" cy="43" r="4"/><circle cx="114" cy="43" r="4"/><circle cx="156" cy="42" r="3"/></g>
+ </svg>
+</div>
+<main id="ui">
+ <div id="top"><span class="big" id="depth">0 m</span><span id="count"></span><button class="txt" id="helpB">How it works</button></div>
+ <section id="home">
+  <h1>Deep calleth</h1>
+  <p>Seven scripture prompts. The rarer your answer, the deeper you dive.</p>
+  <button class="main" id="day">Dive today's seven</button>
+  <button id="free">Free dive</button>
+  <div class="row" id="vols" role="group" aria-label="What free dives cover"></div>
+  <label class="ck"><input type="checkbox" id="calm"> No clock on free dives</label>
+  <p id="stat"></p>
+ </section>
+ <section id="play" hidden>
+  <div id="stones" role="timer" aria-label="Air left"></div>
+  <h2 id="q"></h2><p id="rule"></p>
+  <form id="f"><input id="ans" aria-label="Your answer" placeholder="One answer" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="main">Dive</button></form>
+  <div id="ask"><p id="msg" role="status"></p><button type="button" class="txt" id="skip">Skip this one</button></div>
+  <div id="res" hidden><p id="gain" class="big"></p><p id="why" role="status"></p><ul class="deep" id="deep"></ul>
+   <div class="row"><button class="main" id="next">Next prompt</button><button class="txt" id="honor">I can cite it, count it</button></div></div>
+ </section>
+ <section id="end" hidden>
+  <p id="kind"></p><h2 id="tot"></h2><p id="verdict"></p>
+  <div class="row" style="margin-top:12px"><button class="main" id="again">Free dive</button><button id="copy">Copy result</button><button class="txt" id="back">Surface</button></div>
+  <ul id="log"></ul>
+ </section>
+ <section id="help" hidden>
+  <h2>How it works</h2>
+  <p>You get seven prompts and 25 seconds of air for each, shown as the sixteen shining stones. Type one answer. If it fits, you sink. Obvious answers barely get you wet.</p>
+  <ol id="tiers"></ol>
+  <p>Small typos are forgiven, and surnames are enough for people in Church history. A wrong or empty answer just costs you the prompt.</p>
+  <p>Scripture answers were checked against the text of the standard works. Rarity is an estimate, set by hand or by how often a name appears, and not by other players' answers. If you know a good answer the list lacks, count it on your honor for 350 m.</p>
+  <p>A fan-made game. It isn't affiliated with Krillion or The Church of Jesus Christ of Latter-day Saints.</p>
+  <div class="row" style="margin-top:14px"><button class="main" id="close">Got it</button></div>
+ </section>
+</main>
+<script src="prompts.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),P=window.PROMPTS,by=Object.fromEntries(P.map(p=>[p.id,p]));
+const PT=[15,35,60,85,100],TN=['Sunday school','Seminary','Institute','Deep doctrine','Sealed portion'],AIR=25e3,K=.55;
+const VOL={'':'Everything',B:'Bible',M:'Book of Mormon',DP:'D&C and Pearl',H:'Church history'};
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('deep-'+k))??d}catch{return d}},put=(k,v)=>{try{localStorage.setItem('deep-'+k,JSON.stringify(v))}catch{}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),m=n=>n.toLocaleString('en-US')+' m';
+let G=null,vol=get('vol',''),tick=0,shown=0,helpFrom='home';
+
+/* ---------- scenery: each piece sits beside the barge at its own depth ---------- */
+const scene=[
+[0,'left:4%;margin-top:-104px;width:min(34vw,210px)','0 0 210 110','<path d="M8 66h194c-8 28-24 40-44 40H50C28 106 14 92 8 66Z" fill="#5d3530"/><path d="M8 66h194l-4 12H12Z" fill="#8a5140"/><path d="M50 36h110v30H50Z" fill="#a4634a"/><path d="M40 38 64 16h84l24 22Z" fill="#48282b"/><path d="M96 46h18v20H96Z" fill="#3b2024"/><path d="M62 46h14v9H62zM134 46h14v9h-14z" fill="#ffe0a0"/><path d="M176 8c8-8 14-6 18 0 6-2 10 0 12 3-8 0-10 8-20 8-6 0-9-5-10-11Z" fill="#fff"/>'],
+[0,'right:9%;margin-top:-96px;width:92px','0 0 92 92','<circle cx="46" cy="46" r="45" fill="#ffe7b0"/>'],
+[620,'right:3%;width:min(40vw,270px)','0 0 270 130','<g fill="#ffb58c">'+[[20,30],[90,12],[150,48],[60,74],[205,20],[130,98],[212,84]].map(([x,y])=>`<path d="M${x} ${y}c12-13 30-13 42 0l12-9v18l-12-9c-12 13-30 13-42 0Z"/><circle cx="${x+10}" cy="${y-2}" r="2.4" fill="#062033"/>`).join('')+'</g>','A great multitude of fishes','Luke 5:6','right:5%;margin-top:145px;text-align:right'],
+[1900,'left:-70px;width:min(62vw,440px)','0 0 440 230','<path d="M6 120C30 40 130 4 240 18c80 10 120 50 150 74 14-22 30-34 48-36-6 20-8 32-22 48 14 10 18 26 20 44-22-4-36-14-48-30-40 50-110 84-200 82C90 198 20 172 6 120Z" fill="#2c6f8d"/><path d="M10 132c50 26 130 40 220 26 50-8 100-26 142-54-40 60-110 96-184 96C90 198 24 172 10 132Z" fill="#a9d0d2"/><path d="M40 156c40 18 80 24 124 22M60 174c30 12 60 14 90 12" stroke="#5d9caa" stroke-width="3" fill="none"/><path d="M190 150c30 30 34 50 24 72-26-8-46-30-54-62Z" fill="#1f5976"/><circle cx="66" cy="104" r="8" fill="#062033"/><circle cx="63" cy="101" r="2.6" fill="#fff"/><path d="M40 44C90 16 170 10 250 24" stroke="#5ba0b5" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="226" cy="92" r="34" fill="#fff0a0" opacity=".28"/><g fill="#fff0a0"><circle cx="224" cy="78" r="7"/><path d="M212 108c0-16 6-21 13-21s13 4 14 12l12 9H212Z"/></g>','Jonah, three days and three nights','Jonah 1:17','left:16px;margin-top:205px'],
+[3350,'right:-30px;width:min(48vw,320px)','0 0 320 220','<path d="M0 206c70-24 230-30 320-8v60H0Z" fill="#0a3450"/><g fill="none" stroke="#d59a55" stroke-width="9"><circle cx="112" cy="130" r="62"/><path d="M112 68v124M50 130h124M68 86l88 88M156 86l-88 88" stroke-width="6"/></g><circle cx="112" cy="130" r="13" fill="#f0c07a"/><path d="M160 150c10-60 60-80 116-76l-10 92c-40 14-80 10-106-16Z" fill="#8c5238"/><path d="M160 150c10-60 60-80 116-76l-2 14c-50-2-88 16-100 72Z" fill="#d59a55"/><path d="M230 190 296 20" stroke="#8fb4bd" stroke-width="6"/><path d="m288 28 16-30 6 36Z" fill="#d6ebec"/>','Pharaoh\u2019s chariots','Exodus 15:4','right:20px;margin-top:205px;text-align:right'],
+[4850,'left:-40px;width:min(66vw,480px)','0 0 480 270','<g fill="none" stroke-linecap="round"><path d="M0 230C40 60 120 60 140 170s90 110 110 0S340 60 380 96" stroke="#1d5a5c" stroke-width="46"/><path d="M0 220C40 50 120 50 140 160s90 110 110 0S340 50 380 86" stroke="#37928a" stroke-width="16" stroke-dasharray="3 17"/></g><path d="M350 60c30-34 86-30 124 18l-34 8 30 14c-34 34-90 34-116 10-16-14-18-34-4-50Z" fill="#267371"/><path d="m356 56-10-40 34 28 6-36 24 40Z" fill="#37928a"/><circle cx="404" cy="70" r="9" fill="#ff9270"/><circle cx="404" cy="70" r="3.5" fill="#062033"/><path d="m424 86 6 14 7-12 7 13 6-11" fill="#f2fbfa"/>','Leviathan','Job 41:1','left:16px;margin-top:240px'],
+[6500,'left:0;width:100%;height:560px;margin-top:-30px','0 0 1000 560','<path d="M0 330c200-70 420-20 600-50s300-30 400 10v700H0Z" fill="#0a2a40"/><path d="M0 390c260-50 500 10 1000-40v700H0Z" fill="#061d2f"/>'],
+[6330,'left:2%;width:min(36vw,300px)','0 0 300 330','<g fill="#1c5068"><path d="M20 330V90h40v240zM100 330V150l40-18v198zM196 330V60h40v270z"/><path d="M8 72h64v20H8zM184 42h64v20h-64z"/><path d="M4 330h290v22H4z"/></g><g fill="#3b7f93"><path d="M20 92h10v238H20zM100 150l10-5v185h-10zM196 62h10v268h-10zM8 72h64v6H8zM184 42h64v6h-64z"/></g>','The city of Moroni','3 Nephi 9:4','left:16px;margin-top:-28px'],
+[6640,'right:7%;width:min(32vw,210px)','0 0 210 170','<circle cx="105" cy="80" r="105" fill="#fff0a0" opacity=".13"/><path d="M20 100h170l-14 62H34Z" fill="#4b6876"/><path d="M20 100h170l-4 14H24Z" fill="#87a5af"/><path d="m46 52 112-12 8 58H52Z" fill="#b98427"/><path d="m46 46 112-12 7 50-113 12Z" fill="#ffd45e"/><path d="m62 56 82-9M64 66l82-9M66 76l60-6" stroke="#9c6a17" stroke-width="3"/><path d="M58 32v26M82 29v26M106 27v26" stroke="#f2fbfa" stroke-width="5" stroke-linecap="round"/>','The sealed portion','Ether 4:5','right:20px;margin-top:-30px;text-align:right']];
+$('world').insertAdjacentHTML('beforeend',scene.map(([d,css,vb,art,name,ref,at])=>{const y=`top:calc(var(--s) + ${d*K}px)`;return `<svg viewBox="${vb}" style="${y};${css}" ${d==6500?'preserveAspectRatio="none"':''}>${art}</svg>`+(name?`<div class="mark" style="${y};${at}"><b>${name}</b>${ref}</div>`:'')}).join('')
+ +`<svg viewBox="0 0 1200 60" preserveAspectRatio="none" style="left:0;top:calc(var(--s) - 20px);width:100%;height:44px"><path d="M0 26q50-26 100 0t100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0v34H0Z" fill="#1f8f9c"/><path d="M0 26q50-26 100 0t100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0" fill="none" stroke="#d9f5f1" stroke-width="3"/></svg>`);
+$('bubs').innerHTML=[[-70,9],[-38,15],[-8,8],[22,18],[54,10],[78,7]].map(([x,r],i)=>`<i class="bub" style="margin:-50px 0 0 ${x}px;width:${r}px;height:${r}px;animation-delay:${i*.13}s"></i>`).join('');
+$('stones').innerHTML='<i></i>'.repeat(16);
+$('tiers').innerHTML=TN.map((n,i)=>`<li><b>${n}</b><span>${m(PT[i]*10)}</span></li>`).join('');
+
+/* ---------- matching ---------- */
+const norm=s=>s.toLowerCase().replace(/æ/g,'ae').normalize('NFD').replace(/[\u0300-\u036f'’]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim();
+const LEAD=/^(the|a|an|king|queen|prophet|captain|general|mount|mt|river|brook|valley of|waters of|sea of|city of|land of|hill|book of|parable of|president|elder|sister|brother(?! of)|apostle|bro|pres) /;
+const forms=s=>{const o=[s];while(LEAD.test(s))o.push(s=s.replace(LEAD,''));const e=s.replace(/ (river|temple|tree|city|hill|mountain|valley|brook|county)$/,'');if(e!==s)o.push(e);return o.map(x=>x.replace(/ /g,''))};
+function keys(p){
+ if(p.k)return p.k;const k=new Map(),add=(s,v)=>forms(norm(s)).forEach(x=>x&&!k.has(x)&&k.set(x,v)),all=p.t.flatMap((t,i)=>t.map(a=>({n:a[0],al:a[1],ref:a[2],i})));
+ all.forEach(a=>{const x=norm(a.n).replace(/ /g,'');k.set(x,k.get(x)||a)});all.forEach(a=>[a.n,...a.al].forEach(s=>add(s,a)));
+ if(p.p)all.forEach(a=>{const w=a.n.replace(/ (Jr|Sr)\.$/,'').split(' ');add(w[0]+' '+w.at(-1),a);add(w.at(-1),a);if(norm(w[0]).length>3)add(w[0],a)});
+ return p.k=k}
+function dist(a,b,max){
+ if(Math.abs(a.length-b.length)>max)return 99;let p2,p1=[...Array(b.length+1).keys()];
+ for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++){c[j]=Math.min(p1[j]+1,c[j-1]+1,p1[j-1]+(a[i-1]!==b[j-1]));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])c[j]=Math.min(c[j],p2[j-2]+1)}p2=p1;p1=c}
+ return p1[b.length]}
+function match(p,s){
+ const k=keys(p),fs=forms(norm(s));
+ for(const f of fs){const h=k.get(f)||k.get(f.replace(/s$/,''))||k.get(f+'s');if(h&&f)return h}
+ let best=null,bd=99;for(const f of fs){const mx=f.length<5?0:f.length<8?1:2;if(mx)for(const[x,a]of k)if(x.length>3){const d=dist(f,x,mx);if(d<=mx&&(d<bd||d===bd&&a.i<best.i)){bd=d;best=a}}}
+ return best}
+
+/* ---------- choosing prompts ---------- */
+const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const shuf=(a,r)=>{a=[...a];for(let i=a.length;i>1;){const j=r()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const now=()=>{const d=new Date();return{n:Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5,s:d.toLocaleDateString('en-US',{month:'long',day:'numeric'})}};
+function daily(n){const out=[];[['B',2],['M',2],['DP',1],['H',1],['BM',1]].forEach(([c,k],q)=>{const pool=shuf(P.filter(p=>c.includes(p.c)),rng(77+q));for(let j=0,g=0;g<k;j++){const id=pool[(n*k+j)%pool.length].id;if(!out.includes(id)){out.push(id);g++}}});return shuf(out,rng(n))}
+function random(){const seen=get('seen',[]),pool=P.filter(p=>!vol||vol.includes(p.c)),pick=shuf(pool,Math.random).sort((a,b)=>seen.lastIndexOf(a.id)-seen.lastIndexOf(b.id));
+ let ids=[];if(vol)ids=pick.slice(0,7);else for(const[c,k]of[['B',2],['M',2],['DP',1],['H',1],['BM',1]])ids.push(...pick.filter(p=>c.includes(p.c)&&!ids.includes(p)).slice(0,k));
+ ids=shuf(ids,Math.random).map(p=>p.id);put('seen',[...seen,...ids].slice(-40));return ids}
+
+/* ---------- play ---------- */
+const total=()=>G?G.res.reduce((a,r)=>a+r.pt*10,0):0;
+function view(v){for(const x of['home','play','end','help'])$(x).hidden=x!==v;$('helpB').hidden=v==='help'||v==='play';$('depth').hidden=v==='home'||v==='help'&&!G}
+function sink(d){$('world').style.transform=`translateY(${-d*K}px)`;$('halo').style.opacity=Math.min(1,d/2600);
+ if(d>shown){$('bubs').classList.remove('go');void $('bubs').offsetWidth;$('bubs').classList.add('go')}
+ const from=shown,t0=performance.now();shown=d;const step=t=>{if(shown!==d)return;const f=Math.min(1,Math.max(0,(t-t0)/1800));$('depth').textContent=m(Math.round(from+(d-from)*(1-(1-f)**3)));if(f<1)requestAnimationFrame(step)};
+ $('depth').textContent=m(from);requestAnimationFrame(step);setTimeout(()=>{if(shown===d)$('depth').textContent=m(d)},1900)}
+const save=()=>{if(G&&G.day)put('day',G)};
+function start(g){G=g;show()}
+function show(text=''){
+ clearInterval(tick);sink(total());if(G.i>6)return finish();
+ const p=by[G.ids[G.i]];view('play');$('count').textContent=`${G.i+1} of 7`;$('q').textContent=p.q;$('rule').textContent=p.r?`(${p.r})`:'';
+ const r=G.res[G.i];$('f').hidden=$('ask').hidden=!!r;$('res').hidden=!r;$('stones').hidden=G.calm||!!r;$('msg').textContent='';
+ if(r)return result(r);
+ $('ans').value=text;$('ans').focus({preventScroll:true});
+ if(!G.calm){G.end=G.end||Date.now()+AIR;const run=()=>{const l=(G.end-Date.now())/AIR;[...$('stones').children].forEach((s,i)=>s.classList.toggle('out',i>=Math.ceil(l*16)));$('stones').classList.toggle('low',l<.3);if(l<=0)settle($('ans').value,true)};run();if(!G.res[G.i])tick=setInterval(run,200)}
+ save()}
+function settle(s,late){
+ if(!G||G.res[G.i])return;clearInterval(tick);const p=by[G.ids[G.i]],h=norm(s)?match(p,s):null;
+ G.res[G.i]=h?{a:h.n,typed:s.trim(),i:h.i,pt:PT[h.i],ref:h.ref}:{a:'',typed:s.trim(),i:-1,pt:0,late:!!late};
+ G.end=0;save();show()}
+function result(r){
+ const p=by[G.ids[G.i]];$('gain').textContent=r.i>=0?`${TN[r.i]}, ${m(r.pt*10)}`:r.honor?`On your honor, ${m(350)}`:r.typed?'Not on the chart':r.late?'Out of air':'Skipped';
+ $('why').textContent=r.i>=0?r.a+(r.ref?` (${r.ref})`:'')+(match({t:[[[r.a,[],'']]]},r.typed)&&norm(r.typed)!==norm(r.a)?` from “${r.typed}”`:''):r.typed?`“${r.typed}” isn't in this list.`:'No depth gained.';
+ const more=p.t.flatMap((t,i)=>i>Math.max(r.i,1)?t.map(a=>[...a,i]):[]).filter(a=>a[0]!==r.a),top=shuf(more,rng(G.seed+G.i)).sort((a,b)=>b[3]-a[3]),pick=[top[0],...top.filter((a,j)=>j&&a[3]<(top[0]||[])[3]).slice(0,2)].filter(Boolean);
+ for(const a of top)if(pick.length<3&&!pick.includes(a))pick.push(a);
+ $('deep').innerHTML=pick.map(a=>`<li><b>${esc(a[0])}</b><span>${a[2]?esc(a[2])+', ':''}${m(PT[a[3]]*10)}</span></li>`).join('')||(r.i>3?'<li>That is as deep as this one goes.</li>':'');
+ $('honor').hidden=r.i>=0||!!r.honor||!r.typed;$('next').textContent=G.i<6?'Next prompt':'See your dive';
+ $('next').disabled=true;setTimeout(()=>{$('next').disabled=false;if(!$('res').hidden)$('next').focus({preventScroll:true})},450)}
+function finish(){
+ const t=total();view('end');$('count').textContent='';$('kind').textContent=G.day?`Daily dive, ${G.date}`:`Free dive: ${VOL[G.vol]||VOL['']}`;$('tot').textContent=m(t);
+ $('verdict').textContent=t>=6500?'You touched the bottom. The sealed portion is right there.':t>=4850?'Deep enough to look Leviathan in the eye.':t>=3350?'Down among Pharaoh\u2019s chariots.':t>=1900?'Level with Jonah\u2019s great fish.':t>=620?'In with the fishes. Look past the first name that comes to mind.':'Barely wet. The surface is lovely, though.';
+ $('log').innerHTML=G.res.map((r,i)=>`<li class="${r.pt?'':'no'}"><small>${esc(by[G.ids[i]].q)}</small><em>${m(r.pt*10)}</em><b>${esc(r.a||r.typed||'No answer')}${r.honor?' (on honor)':''}</b><small>${r.i>=0?TN[r.i]:''}</small></li>`).join('');
+ if(!G.done){G.done=1;put('best',Math.max(get('best',0),t));put('dives',get('dives',0)+1);if(G.day){const s=get('streak',{n:0,d:0});put('streak',{n:s.d===G.day-1?s.n+1:1,d:G.day})}save()}
+ $('end').scrollTop=0}
+function home(){
+ clearInterval(tick);G=null;view('home');$('count').textContent='';sink(0);
+ const d=get('day',null),n=now().n,live=d&&d.day===n,s=get('streak',{n:0,d:0}),dv=get('dives',0);
+ $('day').textContent=live?(d.done?'See today\u2019s result':'Resume today\u2019s dive'):'Dive today\u2019s seven';
+ $('stat').textContent=dv?`Deepest ${m(get('best',0))}, ${dv} ${dv>1?'dives':'dive'}${s.n>1&&s.d>=n-1?`, ${s.n}-day streak`:''}`:'';
+ $('vols').innerHTML=Object.entries(VOL).map(([k,v])=>`<button type="button" data-v="${k}" aria-pressed="${k===vol}">${esc(v)}</button>`).join('')}
+const free=()=>start({ids:random(),i:0,res:[],vol,calm:$('calm').checked,seed:Math.random()*1e9|0});
+$('day').onclick=()=>{const t=now(),d=get('day',null);start(d&&d.day===t.n&&d.ids.every(i=>by[i])?d:{ids:daily(t.n),i:0,res:[],day:t.n,date:t.s,calm:false,seed:t.n})};
+$('free').onclick=$('again').onclick=free;
+$('vols').onclick=e=>{const b=e.target.closest('button');if(b){vol=b.dataset.v;put('vol',vol);for(const x of $('vols').children)x.setAttribute('aria-pressed',x===b)}};
+$('calm').checked=get('calm',false);$('calm').onchange=()=>put('calm',$('calm').checked);
+$('f').onsubmit=e=>{e.preventDefault();const s=$('ans').value;if(!norm(s)){$('msg').textContent='Type an answer first.';return}settle(s)};
+$('skip').onclick=()=>settle('');
+$('next').onclick=()=>{G.i++;G.end=0;save();show()};
+$('honor').onclick=()=>{const r=G.res[G.i];r.honor=1;r.pt=35;r.a=r.typed;save();show()};
+$('back').onclick=home;
+$('helpB').onclick=()=>{helpFrom=$('end').hidden?'home':'end';view('help')};$('close').onclick=()=>view(helpFrom);
+$('copy').onclick=async()=>{const s=`Deep calleth, ${G.day?G.date:'free dive'}\n${m(total())} of 7,000 m\n${G.res.map(r=>r.honor?'*':r.i<0?'·':'▁▃▅▇█'[r.i]).join(' ')}`;
+ try{await navigator.clipboard.writeText(s);$('copy').textContent='Copied'}catch{$('copy').textContent='Copy blocked'}setTimeout(()=>$('copy').textContent='Copy result',1800)};
+const boot=d=>{home();if(d&&d.G&&d.G.ids.every(i=>by[i])){G=d.G;show(d.text||'')}},hot=window.claude?.hot;
+hot?.snapshot?.(()=>({G,text:$('ans').value}));
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script></body></html>
