@@ -1,0 +1,153 @@
+//@version=6
+indicator("Homebase overlay", overlay = true, max_boxes_count = 200, max_lines_count = 200, max_labels_count = 200)
+
+// Signals match trading/engine.js "orb": 30-minute New York opening range, one trade a day.
+// Fair value gaps and sweeps are drawn as context. They are not signals: they lost money after costs in testing.
+showFvg = input.bool(true, "Fair value gaps")
+showLvl = input.bool(true, "Prior day high and low")
+showSwp = input.bool(true, "Liquidity sweeps")
+showVwp = input.bool(true, "Session VWAP")
+gapAtr = input.float(0.3, "Smallest gap to draw (x ATR)", minval = 0, step = 0.1)
+rr = input.float(3.0, "Target (x risk)", minval = 0.5, step = 0.5)
+costPct = input.float(0.01, "Cost per side: fee + spread (%)", minval = 0, step = 0.005)
+
+string NY = "America/New_York"
+int mins = hour(time, NY) * 60 + minute(time, NY)
+int dow = dayofweek(time, NY)
+bool sess = dow != dayofweek.saturday and dow != dayofweek.sunday and mins >= 570 and mins < 960
+int dayKey = year(time, NY) * 10000 + month(time, NY) * 100 + dayofmonth(time, NY)
+int tfMin = int(timeframe.in_seconds() / 60)
+bool tfOk = timeframe.isintraday and tfMin <= 15
+
+color UP = #00a862
+color DN = #d6336c
+color MUTE = color.gray
+
+// Session state
+var int curDay = 0
+var float dH = na
+var float dL = na
+var float pdH = na
+var float pdL = na
+var float orH = na
+var float orL = na
+var float pv = 0.0
+var float vv = 0.0
+var float vwapS = na
+var float atrS = na
+var float lastC = na
+var bool traded = false
+bool newDay = sess and dayKey != curDay
+if newDay
+    pdH := dH
+    pdL := dL
+    dH := high
+    dL := low
+    orH := high
+    orL := low
+    pv := 0.0
+    vv := 0.0
+    traded := false
+    curDay := dayKey
+if sess
+    dH := math.max(dH, high)
+    dL := math.min(dL, low)
+    if mins < 600
+        orH := math.max(orH, high)
+        orL := math.min(orL, low)
+    float w = na(volume) or volume == 0 ? 1.0 : volume
+    pv := pv + w * hlc3
+    vv := vv + w
+    vwapS := pv / vv
+    float tr = newDay ? high - low : math.max(high, lastC) - math.min(low, lastC)
+    atrS := na(atrS) ? tr : atrS + (tr - atrS) / 20
+    lastC := close
+
+plot(showVwp and sess ? vwapS : na, "VWAP", color = color.new(color.blue, 0), linewidth = 2, style = plot.style_linebr)
+plot(sess and mins >= 600 ? orH : na, "Opening range high", color = color.new(UP, 30), style = plot.style_linebr)
+plot(sess and mins >= 600 ? orL : na, "Opening range low", color = color.new(DN, 30), style = plot.style_linebr)
+plot(showLvl and sess ? pdH : na, "Prior day high", color = color.new(MUTE, 20), style = plot.style_linebr)
+plot(showLvl and sess ? pdL : na, "Prior day low", color = color.new(MUTE, 20), style = plot.style_linebr)
+
+// Fair value gaps: the space candle 2 leaves between candle 1 and candle 3
+var array<box> gaps = array.new<box>()
+var array<int> gapDir = array.new<int>()
+if barstate.isconfirmed and array.size(gaps) > 0
+    for i = array.size(gaps) - 1 to 0
+        box g = array.get(gaps, i)
+        bool filled = array.get(gapDir, i) > 0 ? low <= box.get_bottom(g) : high >= box.get_top(g)
+        if filled
+            box.delete(g)
+            array.remove(gaps, i)
+            array.remove(gapDir, i)
+        else
+            box.set_right(g, bar_index + 3)
+bool bullGap = low - high[2] > gapAtr * atrS
+bool bearGap = low[2] - high > gapAtr * atrS
+if showFvg and sess and barstate.isconfirmed and (bullGap or bearGap)
+    float top = bullGap ? low : low[2]
+    float bot = bullGap ? high[2] : high
+    color c = bullGap ? UP : DN
+    array.push(gaps, box.new(bar_index - 2, top, bar_index + 3, bot, border_color = color.new(c, 60), bgcolor = color.new(c, 85)))
+    array.push(gapDir, bullGap ? 1 : -1)
+    if array.size(gaps) > 30
+        box.delete(array.shift(gaps))
+        array.shift(gapDir)
+
+// Liquidity sweeps: price takes out yesterday's extreme, then closes back inside
+bool sweepLo = showSwp and sess and not newDay and low < pdL and close > pdL
+bool sweepHi = showSwp and sess and not newDay and high > pdH and close < pdH
+if barstate.isconfirmed and sweepLo
+    label.new(bar_index, low, "Sweep", style = label.style_label_up, color = color.new(MUTE, 30), textcolor = color.white, size = size.tiny, tooltip = "Price dipped under yesterday's low, triggering stops, then closed back above it. Context only.")
+if barstate.isconfirmed and sweepHi
+    label.new(bar_index, high, "Sweep", style = label.style_label_down, color = color.new(MUTE, 30), textcolor = color.white, size = size.tiny, tooltip = "Price poked above yesterday's high, triggering stops, then closed back below it. Context only.")
+
+// Open practice trade
+var int pos = 0
+var int posBar = 0
+var float entry = na
+var float stop = na
+var float target = na
+var line lE = na
+var line lS = na
+var line lT = na
+if pos != 0 and bar_index > posBar and barstate.isconfirmed
+    line.set_x2(lE, bar_index)
+    line.set_x2(lS, bar_index)
+    line.set_x2(lT, bar_index)
+    bool hitStop = pos > 0 ? low <= stop : high >= stop
+    bool hitTgt = pos > 0 ? high >= target : low <= target
+    bool ended = not sess or mins + tfMin >= 960
+    if hitStop or hitTgt or ended
+        string res = hitStop ? "Stop" : hitTgt ? "Target" : "Session close"
+        float at = hitStop ? stop : hitTgt ? target : close
+        label.new(bar_index, at, res, style = label.style_label_left, color = hitStop ? DN : hitTgt ? UP : MUTE, textcolor = color.white, size = size.small)
+        pos := 0
+
+// Opening range breakout
+int dir = close > orH ? 1 : close < orL ? -1 : 0
+bool signal = tfOk and sess and mins >= 600 and mins < 720 and not traded and pos == 0 and dir != 0 and barstate.isconfirmed
+if signal
+    traded := true
+    pos := dir
+    posBar := bar_index
+    entry := close
+    float risk = math.max(dir * (close - (orH + orL) / 2), math.max(0.5 * atrS, close * 0.0005))
+    stop := close - dir * risk
+    target := close + dir * risk * rr
+    float costR = 2 * costPct / 100 * close / risk
+    color c = dir > 0 ? UP : DN
+    lE := line.new(bar_index, entry, bar_index + 1, entry, color = c, width = 2)
+    lS := line.new(bar_index, stop, bar_index + 1, stop, color = DN, style = line.style_dashed)
+    lT := line.new(bar_index, target, bar_index + 1, target, color = UP, style = line.style_dashed)
+    string side = dir > 0 ? "BUY" : "SELL"
+    string why = "Price closed " + (dir > 0 ? "above the high" : "below the low") + " of the first 30 minutes. Stop sits at the middle of that range, target is " + str.tostring(rr) + "x the risk. Costs eat about " + str.tostring(costR, "#.##") + "R" + (costR > 0.15 ? ", which is too much: skip it." : ".")
+    label.new(bar_index, dir > 0 ? low : high, side, style = dir > 0 ? label.style_label_up : label.style_label_down, color = c, textcolor = color.white, tooltip = why)
+    alert(side + " " + syminfo.ticker + " entry " + str.tostring(entry, format.mintick) + " stop " + str.tostring(stop, format.mintick) + " target " + str.tostring(target, format.mintick) + " setup Opening range breakout", alert.freq_once_per_bar_close)
+
+plot(signal ? dir : 0, "Signal", display = display.data_window)
+
+var table info = table.new(position.top_right, 1, 1, bgcolor = color.new(color.black, 20))
+if barstate.islast
+    string s = not tfOk ? "Use a 5-minute chart" : not sess ? "New York session closed" : mins < 600 ? "Building opening range" : pos != 0 ? (pos > 0 ? "Long open" : "Short open") : traded ? "Done for today" : mins < 720 ? "Waiting for breakout" : "No trade today"
+    table.cell(info, 0, 0, s, text_color = color.white, text_size = size.normal)

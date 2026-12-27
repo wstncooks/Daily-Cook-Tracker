@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Trading homebase</title>
+<meta name="claude:search" content="A day trading homebase: paste a chart signal and get the right perps position size for every funded account, with leverage, funding and liquidation checks, with buttons to copy each number into the trading platform. Also holds a trade journal, account loss limits, strategy backtests with a file upload, an account pass simulator and a TradingView overlay script. White page with a green trade ticket band.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#e9f5ee);--sub:light-dark(#55605a,#9db3a7);--mist:light-dark(#eafaf2,#0e2118);--line:light-dark(#d5e3db,#1f3a2c);--go:light-dark(#00a862,#00b469);--goi:light-dark(#00713f,#3ddc97);--bad:light-dark(#c2255c,#ff7aa5);--card:light-dark(#fff,#0b1a12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Space Grotesk",Inter,sans-serif;font-weight:500;line-height:1.1;margin:0}
+h1{font-size:clamp(30px,5vw,44px)}h2{font-size:24px;margin-bottom:12px}h3{font-size:18px}p{margin:0;max-width:68ch}
+.in{max-width:1240px;margin:auto;padding-inline:max(5vw,16px)}.band{padding-block:clamp(24px,4vw,48px)}
+nav{display:flex;gap:4px;overflow-x:auto;padding-block:8px}
+nav a{flex:none;padding:10px 14px;min-height:44px;border-radius:22px;color:var(--ink);text-decoration:none;font-weight:500}nav a[aria-current]{background:var(--ink);color:var(--bg)}
+.green{background:var(--go);color:#04120b}.mist{background:var(--mist)}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}@media(max-width:760px){.g2{grid-template-columns:minmax(0,1fr)}}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+label{display:block;font-size:14px;font-weight:500}label.w{grid-column:1/-1}
+input,select,textarea{display:block;width:100%;margin-top:4px;min-height:44px;padding:9px 12px;font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px}
+button{min-height:44px;padding:9px 16px;font:500 15px Inter,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;cursor:pointer}
+button.p{background:var(--ink);color:var(--bg);border-color:var(--ink)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid light-dark(#0b4f8a,#8ecbff);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sp{justify-content:space-between}.st{display:grid;gap:16px}.sub{color:var(--sub);font-size:14px}.green .sub{color:#04120b}
+.lad{display:grid;grid-template-rows:var(--a) var(--b);height:230px;border-radius:14px;overflow:hidden;color:#fff}
+.lad>div{padding:10px 14px;display:flex;justify-content:space-between}.lad .t{background:#054d2f}.lad .s{background:#a01648;align-items:end}.lad.sell{grid-template-rows:var(--b) var(--a)}.lad.sell .t{order:2;align-items:end}.lad.sell .s{align-items:start}
+.lad b{font:500 20px "Space Grotesk",sans-serif}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;color:var(--ink)}.green .card .sub{color:var(--sub)}
+.cp{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}.cp button{text-align:left;padding:8px 12px}.cp small{display:block;color:var(--sub);font-size:13px}.cp b{font:500 18px "Space Grotesk",sans-serif;overflow-wrap:anywhere}
+.warn{color:var(--bad);font-weight:500}.ok{color:var(--goi);font-weight:500}.checks{margin:0;padding:16px;list-style:none;display:grid;gap:6px;font-size:15px}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:16px}.big .num{font-size:34px}
+.br{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) 110px;gap:12px;align-items:center;padding-block:12px;border-bottom:1px solid var(--line)}
+.trk{position:relative;height:26px;background:var(--mist);border-radius:4px}.trk:after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--ink)}.trk i{position:absolute;top:0;bottom:0;border-radius:3px}
+@media(max-width:600px){.br{grid-template-columns:minmax(0,1fr) auto}.br .trk{grid-column:1/-1;grid-row:2}}
+.meter{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.meter i{display:block;height:100%;background:var(--go)}
+.seg{display:flex;height:44px;border-radius:10px;overflow:hidden;color:#fff;font-weight:600}.seg i{font-style:normal;display:grid;place-items:center;overflow:hidden}
+pre{max-height:340px;overflow:auto;margin:0;padding:16px;border-radius:12px;background:var(--mist);font-size:13px}
+ol{margin:0;padding-left:22px;display:grid;gap:8px;max-width:68ch}svg{display:block;width:100%;height:180px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;max-width:90vw;z-index:9}
+</style></head><body>
+<div class="in row sp"><nav id="nav" aria-label="Views"><a href="#trade">Trade</a><a href="#journal">Journal</a><a href="#lab">Backtests</a><a href="#accounts">Accounts</a><a href="#overlay">Overlay</a></nav><span class="sub" id="sync">Loading your data</span></div>
+
+<main>
+<section id="v-trade">
+<div class="green band"><div class="in st">
+<h1>Trade ticket</h1>
+<div class="g2"><div class="st"><div class="f">
+<label class="w">Paste an overlay alert<input id="paste" placeholder="BUY BTCUSD entry 100 stop 99 target 103" autocomplete="off"></label>
+<label>Market<input id="sym" autocomplete="off"></label>
+<label>Side<select id="side"><option value="1">Buy</option><option value="-1">Sell</option></select></label>
+<label>Entry<input id="entry" inputmode="decimal"></label><label>Stop<input id="stop" inputmode="decimal"></label><label>Target<input id="target" inputmode="decimal"></label>
+<label>Cost per side %<input id="cost" inputmode="decimal"></label>
+<label>Leverage x<input id="lev" inputmode="decimal"></label><label>Funding % per hour<input id="fund" inputmode="decimal"></label><label>Hours held<input id="hold" inputmode="decimal"></label>
+<label class="w">Setup<select id="setup"></select></label></div></div>
+<div class="st"><div id="lad"></div><ul class="checks card" id="checks"></ul></div></div>
+</div></div>
+<div class="band"><div class="in st"><div class="row sp"><h2 style="margin:0">Copy to each account</h2><button class="p" id="log">Log this trade</button></div>
+<p class="sub">Tap a number to copy it, then paste it into Vest. Size is in units of the market. It already allows for fees, spread and funding, so a stop-out loses the planned amount unless price jumps past your stop.</p>
+<div class="g2" id="tickets"></div></div></div></section>
+
+<section id="v-journal" hidden><div class="band"><div class="in st"><div class="row sp"><h1>Journal</h1><button id="review">Copy for Claude to review</button></div><div class="big" id="jstats"></div><div id="curve"></div></div></div>
+<div class="mist band"><div class="in st"><h2>Trades</h2><div class="st" id="trades"></div></div></div></section>
+
+<section id="v-lab" hidden><div class="band"><div class="in st"><h1>What survived testing</h1>
+<p>Bars show the average result per trade on the last 40% of the data, which was held back when choosing settings. 1R is the amount you risk. Passing needs a profit in both parts and strong evidence that it wasn't luck.</p>
+<div class="f" style="max-width:640px"><label>Market<select id="lm"></select></label><label>Cost per side<select id="lc"><option value="0">None</option><option value="0.0001">0.01%</option><option value="0.0002" selected>0.02%</option><option value="0.0005">0.05%</option></select></label></div>
+<div id="bars"></div><p class="sub" id="lnote"></p>
+<label style="max-width:640px">Test your own data (TradingView CSV export, 1 to 15 minute chart)<input type="file" id="csv" accept=".csv,text/csv"></label></div></div>
+<div class="mist band"><div class="in st"><h2>Would it pass a funded account?</h2><p>Replays the tested Bitcoin breakout trades in shuffled runs, one trade a day for up to two years of trading days.</p>
+<div class="f"><label>Risk per trade %<input id="sr" inputmode="decimal" value="0.25"></label><label>Profit target %<input id="sg" inputmode="decimal" value="10"></label><label>Max loss %<input id="sd" inputmode="decimal" value="6"></label><label>Cost per side %<input id="sc" inputmode="decimal" value="0.02"></label><label>Assume<select id="se"><option value="1">Tested edge continues</option><option value="0.5" selected>Half the edge</option><option value="0">No edge at all</option></select></label></div><div id="sim" class="st" aria-live="polite"></div></div></div></section>
+
+<section id="v-accounts" hidden><div class="band"><div class="in st"><h1>Accounts</h1><div class="g2" id="accts"></div></div></div>
+<div class="mist band"><div class="in st"><h2 id="aft">Add an account</h2><form id="af" class="st"><div class="f">
+<label>Name<input id="an" required maxlength="40"></label><label>Starting size $<input id="as" inputmode="decimal" required></label><label>Balance now $<input id="ab" inputmode="decimal" required></label><label>Max loss %<input id="ad" inputmode="decimal" value="6" required></label><label>Daily stop %<input id="al" inputmode="decimal" value="1" required></label><label>Risk per trade %<input id="ar" inputmode="decimal" value="0.25" required></label></div>
+<p class="sub">Check max loss in your Vest dashboard, because it differs by account type. This page treats it as a fixed floor below the starting size.</p><div class="row"><button class="p">Save account</button><button type="button" id="ac" hidden>Cancel</button></div></form></div></div></section>
+
+<section id="v-overlay" hidden><div class="band"><div class="in g2"><div class="st"><h1>Chart overlay</h1><p>Draws fair value gaps, sweeps, VWAP, yesterday's high and low, and the breakout signal with entry, stop and target. Hover over a signal to see why it fired.</p>
+<ol><li>Open TradingView on a 5-minute chart of your market.</li><li>Open the Pine Editor, paste the script, save it and add it to the chart.</li><li>Create an alert on Homebase overlay and choose “Any alert() function call”.</li><li>When an alert arrives, copy its text into the ticket on the Trade tab.</li></ol>
+<p>Only the breakout gives buy and sell signals. Fair value gap entries lost money or roughly broke even after costs in testing, so gaps are drawn for you to study.</p></div>
+<div class="st"><button class="p" id="pc">Copy the script</button><pre id="pine" tabindex="0"></pre></div></div></div></section>
+</main>
+<div class="in band sub">Practice first. Backtests don't predict future results, and trading can lose the whole account.</div>
+<div id="toast" role="status" hidden></div>
+<script src="engine.js"></script><script src="data.js"></script>
+<script>{
+const $=i=>document.getElementById(i),E=window.Engine,D=window.DATA;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const N=v=>{const x=parseFloat(String(v).replace(/[$,%\s]/g,''));return Number.isFinite(x)?x:NaN};
+const usd=x=>(x<0?'-':'')+'$'+Math.abs(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const sg=(x,d=2)=>(x>=0?'+':'')+x.toFixed(d);
+const day=t=>{const d=new Date(t);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()};
+const dp=x=>x>=1000?2:x>=1?4:6,px=x=>String(+x.toFixed(dp(Math.abs(x))));
+let tt;const toast=m=>{$('toast').textContent=m;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,3500)};
+const copy=async(s,m)=>{try{await navigator.clipboard.writeText(s);toast(m||'Copied '+s)}catch{toast('Copy was blocked. Select the text and copy it by hand.')}};
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem('tb_'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('tb_'+k,JSON.stringify(v));return true}catch{return false}}};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+// ---- saved data: the artifact's private database, or this browser when opened as a file
+const S={accounts:{},trades:{}};let db=null,ready=false;const got={};
+const synced=()=>{ready=true;$('sync').textContent=db?'Saved to your account':'Saved in this browser only';draw()};
+async function put(col,id,v){if(!ready){toast('Still loading your data. Try again in a moment.');return false}
+  try{if(db)await db.doc(col+'/'+id).set(v);else{const n={...S[col],[id]:v};if(!ls.set(col,n))throw 0}S[col][id]=v;draw();return true}catch{toast("That didn't save. Check your connection and try again.");return false}}
+async function del(col,id){try{if(db)await db.doc(col+'/'+id).delete();else{const n={...S[col]};delete n[id];if(!ls.set(col,n))throw 0}delete S[col][id];draw()}catch{toast("That didn't delete. Try again.")}}
+async function boot(){
+  if(window.claude?.use)try{db=await window.claude.use('db')}catch{}
+  if(!db){for(const c in S)S[c]=ls.get(c,{});return synced()}
+  const slow=setTimeout(()=>{if(!ready)$('sync').textContent='Still connecting. Reload if this stays.'},10000);
+  for(const c in S)db.collection(c).onSnapshot(s=>{const n={};s.docs.forEach(d=>n[d.id]=d.data());S[c]=n;if(!s.metadata?.fromCache)got[c]=1;if(got.accounts&&got.trades&&!ready){clearTimeout(slow);synced()}else draw()},()=>{$('sync').textContent="Couldn't load your data. Reload to try again."})}
+
+// ---- derived numbers
+const T=()=>Object.entries(S.trades).map(([id,t])=>({id,...t})).sort((a,b)=>b.at-a.at);
+// Positive funding means longs pay shorts, every hour.
+const fundPaid=(t,h)=>t.dir*(t.fund||0)/100*h*t.entry;
+const net=(t,x=t.exit)=>t.dir*(x-t.entry)-t.cost/100*(x+t.entry)-fundPaid(t,Math.floor((t.closed-t.at)/36e5));
+const unitRisk=t=>Math.abs(t.entry-t.stop)+t.cost/100*(t.entry+t.stop)+Math.max(0,fundPaid(t,t.hold||0));
+// Estimate only: assumes isolated margin and liquidation once half the margin is gone.
+const liq=t=>t.entry*(1-t.dir*.5/t.lev);
+const R=t=>net(t)/unitRisk(t);
+const accts=()=>Object.entries(S.accounts).map(([id,a])=>{let bal=a.base,td=0,ct=0;for(const t of T()){const p=t.fills.find(f=>f.id===id);if(!p)continue;if(day(t.at)===day(Date.now()))ct++;if(t.exit!=null){const g=net(t)*p.units;if(t.closed>=a.since)bal+=g;if(day(t.closed)===day(Date.now()))td+=g}}
+  return{id,...a,bal,td,ct,floor:a.size*(1-a.dd/100),room:bal-a.size*(1-a.dd/100)}}).sort((a,b)=>a.since-b.since);
+const PR={id:'practice',name:'Practice account (sample)',size:10000,bal:10000,dd:6,dl:1,risk:.25,td:0,ct:0,floor:9400,room:600};
+
+// ---- ticket
+const F=['sym','side','entry','stop','target','cost','lev','fund','hold','setup'];
+$('setup').innerHTML=Object.entries(E.S).filter(([k])=>k!=='rand').map(([,s])=>`<option>${esc(s.name)}</option>`).join('')+'<option>Other</option>';
+const d0=ls.get('ticket',{sym:'BTCUSD',side:'1',entry:'100000',stop:'99500',target:'101500',cost:'0.02',lev:'10',fund:'0.00125',hold:'4',setup:'Opening range breakout'});for(const k of F)if(d0[k]!=null)$(k).value=d0[k];
+const tk=()=>({sym:$('sym').value.trim()||'Market',dir:+$('side').value,entry:N($('entry').value),stop:N($('stop').value),target:N($('target').value),cost:N($('cost').value),lev:N($('lev').value),fund:N($('fund').value),hold:N($('hold').value),setup:$('setup').value});
+const bad=t=>!(t.entry>0&&t.stop>0&&t.target>0&&t.cost>=0)?'Fill in entry, stop, target and cost.':!(t.lev>=1&&t.lev<=200&&Number.isFinite(t.fund)&&t.hold>=0)?'Fill in leverage (1 or more), funding and hours held.':t.dir*(t.entry-t.stop)<=0?`For a ${t.dir>0?'buy':'sell'}, the stop goes ${t.dir>0?'below':'above'} the entry.`:t.dir*(t.target-t.entry)<=0?`For a ${t.dir>0?'buy':'sell'}, the target goes ${t.dir>0?'above':'below'} the entry.`:'';
+const size=(a,t)=>{const u=a.size*a.risk/100/unitRisk(t);const d=u>=100?2:u>=1?4:6;return Math.floor(u*10**d)/10**d};
+function ticket(){const t=tk(),b=bad(t),A=accts(),L=A.length?A:[PR];$('log').disabled=!!b||!A.length;
+  if(b){$('lad').innerHTML='';$('checks').innerHTML=`<li class="warn">${b}</li>`;$('tickets').innerHTML='';return}
+  const rk=Math.abs(t.entry-t.stop),rw=Math.abs(t.target-t.entry),rr=rw/rk,c=unitRisk(t)/rk-1,lq=liq(t),safe=t.dir*(t.stop-lq)>0,a=Math.min(72,Math.max(35,rr/(rr+1)*100));
+  $('lad').innerHTML=`<div class="lad ${t.dir<0?'sell':''}" style="--a:${a}%;--b:${100-a}%"><div class="t"><span>Target</span><b>${px(t.target)}</b></div><div class="s"><span>Stop</span><b>${px(t.stop)}</b></div></div>`;
+  const be=(1+c)/(rr+1),ck=[[rr>=1.5,`Target is ${rr.toFixed(1)}x the risk. You need to win more than ${(be*100).toFixed(0)}% of trades to profit.`],[c<=.15,`Fees, spread and funding take about ${c.toFixed(2)}R per trade.${c>.15?' That is too much, so skip it or find a wider stop.':''}`]];
+  ck.push([safe,safe?`Estimated liquidation is ${px(lq)}, beyond your stop. Check the exact price in Vest.`:`Estimated liquidation at ${px(lq)} comes before your stop. Lower the leverage to under ${Math.max(1,Math.floor(.5*t.entry/rk))}x.`]);
+  if(t.setup!=='Opening range breakout')ck.push([false,'This setup has not passed testing. Practice only.']);
+  if(!A.length)ck.push([false,'Showing a sample account and made-up prices. Add your account on the Accounts tab.']);
+  $('checks').innerHTML=ck.map(([o,m])=>`<li class="${o?'ok':'warn'}">${esc(m)}</li>`).join('');
+  $('tickets').innerHTML=L.map(a=>{const u=size(a,t),loss=u*unitRisk(t),w=[];
+    if(a.room<=0)w.push('Balance is at or under the max loss floor. Do not trade.');else{if(a.td<=-a.size*a.dl/100)w.push('Daily stop reached. Done for today.');if(loss>=a.room)w.push('One loss would break the max loss limit.');else if(a.room/loss<12)w.push(`Only ${Math.floor(a.room/loss)} full losses left. Cut your risk per trade.`)}
+    if(u*t.entry/t.lev>a.bal)w.push('This needs more margin than the account holds.');
+    if(a.ct>=3)w.push('Three trades already today.');
+    const cell=(l,v)=>`<button data-c="${esc(v)}"><small>${l}</small><b>${esc(v)}</b></button>`;
+    return`<div class="card"><div class="row sp"><h3>${esc(a.name)}</h3><span class="sub">Risking ${usd(loss)}, position ${usd(u*t.entry)}, margin ${usd(u*t.entry/t.lev)}</span></div><div class="cp">${cell(t.dir>0?'Buy size':'Sell size',u)}${cell('Entry',px(t.entry))}${cell('Stop',px(t.stop))}${cell('Target',px(t.target))}</div>${w.map(x=>`<p class="warn" style="margin-top:8px">${esc(x)}</p>`).join('')}</div>`}).join('')}
+const saveT=()=>{ls.set('ticket',Object.fromEntries(F.map(k=>[k,$(k).value])));ticket()};
+F.forEach(k=>$(k).addEventListener('input',saveT));
+$('paste').addEventListener('input',e=>{const s=e.target.value,m=s.match(/\b(buy|sell|long|short)\s+(\S+)/i),g=k=>s.match(new RegExp(k+'\\s*[:=]?\\s*([\\d.,]*\\d)','i'))?.[1].replace(/,/g,'');
+  if(!m||!g('entry')||!g('stop'))return;$('sym').value=m[2];const dir=/buy|long/i.test(m[1])?1:-1;$('side').value=dir;$('entry').value=g('entry');$('stop').value=g('stop');$('target').value=g('target')||px(+g('entry')+3*(g('entry')-g('stop')));
+  const u=s.match(/setup\s+(.+)$/i)?.[1].trim().toLowerCase();if(u)for(const o of $('setup').options)if(o.text.toLowerCase()===u)$('setup').value=o.value;saveT();e.target.value='';toast('Ticket filled from the alert. Check the prices.')});
+$('tickets').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)copy(b.dataset.c)});
+$('log').addEventListener('click',async e=>{const t=tk(),b=e.currentTarget;if(bad(t))return;b.disabled=true;const ok=await put('trades',uid(),{...t,at:Date.now(),exit:null,closed:null,note:'',fills:accts().map(a=>({id:a.id,name:a.name,units:size(a,t)}))});if(ok)toast('Logged. Close it on the Journal tab.');ticket()});
+
+// ---- journal
+const keep=(el,html)=>{const a=document.activeElement,id=el.contains(a)?a.id:'',v={};el.querySelectorAll('input').forEach(i=>v[i.id]=i.value);el.innerHTML=html;for(const k in v)if($(k)&&v[k])$(k).value=v[k];if(id)$(id)?.focus()};
+function journal(){const a=T(),c=a.filter(t=>t.exit!=null).sort((x,y)=>x.closed-y.closed),r=c.map(R),s=r.reduce((x,y)=>x+y,0);
+  $('jstats').innerHTML=c.length?[['Closed trades',c.length],['Win rate',(r.filter(x=>x>0).length/c.length*100).toFixed(0)+'%'],['Average trade',sg(s/c.length)+'R'],['Total',sg(s,1)+'R']].map(([l,v])=>`<div><div class="sub">${l}</div><div class="num">${v}</div></div>`).join(''):'<p style="grid-column:1/-1">No closed trades yet. Log practice trades from the Trade tab. After 50 to 100 of them, your average will start to mean something.</p>';
+  if(c.length>1){let y=0;const P=[0,...r.map(x=>y+=x)],lo=Math.min(...P),hi=Math.max(...P),W=$('curve').clientWidth||600,X=i=>8+i*(W-16)/(P.length-1),Y=v=>170-(v-lo)/((hi-lo)||1)*150;$('curve').innerHTML=`<svg role="img" aria-label="Running total in R"><line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)"/><polyline fill="none" stroke="var(--go)" stroke-width="3" points="${P.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/></svg><p class="sub">Running total in R</p>`}else $('curve').innerHTML='';
+  keep($('trades'),a.map(t=>{const o=t.exit==null,m=o?0:t.fills.reduce((s,f)=>s+f.units*net(t),0);return`<div class="card st" data-id="${esc(t.id)}"><div class="row sp"><h3>${t.dir>0?'Buy':'Sell'} ${esc(t.sym)}</h3>${o?'<span class="ok">Open</span>':`<b class="${m>=0?'ok':'warn'}">${sg(R(t))}R, ${usd(m)}</b>`}</div><p class="sub">${esc(new Date(t.at).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}))}. ${esc(t.setup)}. Entry ${px(t.entry)}, stop ${px(t.stop)}, target ${px(t.target)}${o?'':', exit '+px(t.exit)}. ${t.fills.length} account${t.fills.length===1?'':'s'}.</p>${t.note?`<p>${esc(t.note)}</p>`:''}<div class="row">${o?`<label style="flex:1 1 130px">Exit price<input id="x-${esc(t.id)}" inputmode="decimal"></label><label style="flex:2 1 200px">What did you learn?<input id="n-${esc(t.id)}" maxlength="300"></label><button class="p" data-a="close" style="align-self:end">Close trade</button>`:'<button data-a="open">Reopen</button>'}<button data-a="del" style="align-self:end">Delete</button></div></div>`}).join('')||'<p>Nothing logged yet.</p>')}
+$('trades').addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const id=b.closest('[data-id]').dataset.id,t=S.trades[id];
+  if(b.dataset.a==='del'){if(b.dataset.s)return del('trades',id);b.dataset.s=1;b.textContent='Tap again to delete';return}
+  if(b.dataset.a==='open')return put('trades',id,{...t,exit:null,closed:null});
+  const x=N($('x-'+id).value);if(!(x>0))return toast('Enter your exit price first.');const n=$('n-'+id).value.trim();b.disabled=true;if(await put('trades',id,{...t,exit:x,closed:Date.now(),note:n}))toast('Closed at '+sg(R(S.trades[id]))+'R');else b.disabled=false});
+$('review').addEventListener('click',()=>{const c=T().map(t=>[new Date(t.at).toISOString(),t.sym,t.dir>0?'buy':'sell',t.setup,t.entry,t.stop,t.target,t.lev??'',t.exit??'open',t.exit==null?'':R(t).toFixed(2),JSON.stringify(t.note)].join(','));copy('Review my trades. What is costing me money?\ntime,market,side,setup,entry,stop,target,leverage,exit,R,note\n'+c.join('\n'),'Copied. Paste it into your chat with Claude.')});
+
+// ---- accounts
+let ed=null;
+function accounts(){$('accts').innerHTML=accts().map(a=>{const p=Math.max(0,Math.min(100,a.room/(a.size*a.dd/100)*100));return`<div class="card st" data-id="${esc(a.id)}"><div class="row sp"><h3>${esc(a.name)}</h3><span class="num" style="font-size:24px">${usd(a.bal)}</span></div><div><div class="meter"><i style="width:${p}%"></i></div><p class="sub">${usd(a.room)} left before the ${usd(a.floor)} floor</p></div><p class="sub">Today ${usd(a.td)}. Risk ${a.risk}% per trade, daily stop ${a.dl}%.</p><div class="row"><button data-a="edit">Edit</button><button data-a="del">Delete</button></div></div>`}).join('')||'<p>No accounts yet. Add one below and every ticket will be sized for it.</p>'}
+const reset=()=>{ed=null;$('af').reset();$('ac').hidden=true;$('aft').textContent='Add an account'};
+$('ac').addEventListener('click',reset);
+$('accts').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const id=b.closest('[data-id]').dataset.id,a=accts().find(x=>x.id===id);
+  if(b.dataset.a==='del'){if(b.dataset.s)return del('accounts',id);b.dataset.s=1;b.textContent='Tap again to delete';return}
+  ed=id;$('an').value=a.name;$('as').value=a.size;$('ab').value=a.bal.toFixed(2);$('ad').value=a.dd;$('al').value=a.dl;$('ar').value=a.risk;$('ac').hidden=false;$('aft').textContent='Edit '+a.name;$('an').focus()});
+$('af').addEventListener('submit',async e=>{e.preventDefault();const v={name:$('an').value.trim(),size:N($('as').value),base:N($('ab').value),dd:N($('ad').value),dl:N($('al').value),risk:N($('ar').value),since:Date.now()};
+  if(!v.name||!(v.size>0&&v.base>0&&v.dd>0&&v.dd<100&&v.dl>0&&v.risk>0))return toast('Every field needs a number above zero.');if(v.risk>2)return toast('Risk above 2% per trade is blocked. Try 0.25%.');
+  if(await put('accounts',ed||uid(),v)){reset();toast('Account saved')}});
+
+// ---- backtests
+const M={...D.res};const mk=()=>{const v=$('lm').value;$('lm').innerHTML=Object.entries(M).map(([k,m])=>`<option value="${k}">${esc(m.name)}</option>`).join('');if(M[v])$('lm').value=v};mk();
+const row=(m,id,cost)=>m.ctx?(m.rows[id+cost]??=E.evaluate(m.ctx,id,{cost})):m.rows[id].find(r=>r.cost===cost);
+function lab(){const m=M[$('lm').value],c=+$('lc').value,Q=Object.keys(E.S).map(id=>({id,name:E.S[id].name,...row(m,id,c)}));const mx=Math.max(.2,...Q.map(q=>Math.abs(q.test.avg)));
+  $('bars').innerHTML=Q.map(q=>{const v=q.test.avg,w=Math.abs(v)/mx*50,g=q.verdict==='Passed';return`<div class="br"><div><b>${esc(q.name)}</b><div class="sub">${q.test.n} trades, ${(q.test.win*100).toFixed(0)}% won, ${sg(v)}R each</div></div><div class="trk"><i style="width:${w}%;${v>=0?'left:50%':'right:50%'};background:${v>=0?'var(--go)':'var(--bad)'}"></i></div><span class="${g?'ok':q.verdict==='Failed'?'warn':''}">${q.id==='rand'?'Control':q.verdict}</span></div>`}).join('');
+  const f=t=>new Date(t).toLocaleDateString('en-US',{month:'short',year:'numeric',timeZone:'UTC'});$('lnote').textContent=`${m.days} New York sessions, ${f(m.from)} to ${f(m.to)}.${m.days<500?' That is a short history, so treat these results as weak evidence.':''}${m.ctx?'':' Prices come from Binance futures, so Vest prices will differ slightly.'} With this many tests, one pass can still be luck.`}
+$('lm').addEventListener('change',lab);$('lc').addEventListener('change',lab);
+$('csv').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;toast('Testing your file');try{const x=E.prepare(E.parseCSV(await f.text()));if(x.b.length<500)throw Error('That file has too few bars from New York trading hours.');if(x.step>15)throw Error('Use a chart of 15 minutes or less.');M.mine={name:'Your file: '+f.name,from:x.b[0].t,to:x.b.at(-1).t,days:x.days.length,rows:{},ctx:x};mk();$('lm').value='mine';lab();toast('Done')}catch(x){toast(x.message||"That file couldn't be read.")}});
+
+let st;function sim(){const k=N($('sr').value),g=N($('sg').value),d=N($('sd').value),c=N($('sc').value),e=+$('se').value;if(!(k>0&&g>0&&d>0&&c>=0)){$('sim').innerHTML='<p class="warn">Fill in every field with a number.</p>';return}
+  let P=D.orb.map(([x,q])=>x-q*c);const m=P.reduce((a,b)=>a+b,0)/P.length;if(m>0)P=P.map(x=>x-m*(1-e));
+  let s=1;const rnd=()=>(s=s*48271%2147483647)/2147483647;let w=0,l=0;const n=2000,Z=[];
+  for(let i=0;i<n;i++){let b=0,j=0,q=0;for(;q<500;q++){if(q%10===0)j=Math.floor(rnd()*(P.length-10));b+=P[j+q%10]*k;if(b<=-d){l++;break}if(b>=g){w++;Z.push(q+1);break}}}
+  Z.sort((a,b)=>a-b);const W=w/n*100,L=l/n*100,O=100-W-L;
+  $('sim').innerHTML=`<div class="seg"><i style="width:${W}%;background:#00713f">${W>9?W.toFixed(0)+'%':''}</i><i style="width:${O}%;background:#5b6660">${O>9?O.toFixed(0)+'%':''}</i><i style="width:${L}%;background:#a01648">${L>9?L.toFixed(0)+'%':''}</i></div><p>${W.toFixed(0)}% reach the target${Z.length?`, typically after ${Z[Z.length>>1]} trades`:''}. ${L.toFixed(0)}% hit the max loss first. ${O.toFixed(0)}% are still going after 500 trades.</p>${m<=0?'<p class="warn">At this cost the strategy loses money on average, so any passes are luck.</p>':''}`}
+for(const i of ['sr','sg','sd','sc','se'])$(i).addEventListener('input',()=>{clearTimeout(st);st=setTimeout(sim,200)});
+
+// ---- views
+$('pine').textContent=D.pine;$('pc').addEventListener('click',()=>copy(D.pine,'Script copied. Paste it into the Pine Editor.'));
+const V=['trade','journal','lab','accounts','overlay'];
+function draw(){ticket();journal();accounts()}
+function view(){const h=location.hash.slice(1),v=V.includes(h)?h:'trade';for(const x of V)$('v-'+x).hidden=x!==v;document.querySelectorAll('#nav a').forEach(a=>a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));if(v==='journal')journal();scrollTo(0,0)}
+addEventListener('hashchange',view);const ro=new ResizeObserver(()=>{if(!$('v-journal').hidden&&!$('trades').contains(document.activeElement))journal()});ro.observe(document.body);
+lab();sim();draw();view();boot();
+}</script></body></html>
