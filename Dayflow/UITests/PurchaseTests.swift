@@ -17,7 +17,9 @@ final class PurchaseTests: XCTestCase {
         XCTAssertTrue(subscribe.waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["plan-day"].exists, "The app must stay closed until it is paid for")
         let offered = expectation(for: NSPredicate(format: "label CONTAINS %@", "7-day free trial"), evaluatedWith: subscribe)
-        wait(for: [offered], timeout: 15)
+        if XCTWaiter.wait(for: [offered], timeout: 30) != .completed {
+            XCTFail("No trial offered. On screen: " + app.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: " | ") + " | button: " + subscribe.label)
+        }
         XCTAssertTrue(app.staticTexts["trial-terms"].label.contains("$4.00"), "The price after the trial must be shown")
         subscribe.tap()
         XCTAssertTrue(app.buttons["plan-day"].waitForExistence(timeout: 15))

@@ -1,0 +1,24 @@
+# Temporary: runs only the purchase test, with the store's own log.
+name: Dayflow purchase probe
+on:
+  push:
+    paths: [".github/workflows/dayflow-probe.yml"]
+permissions: {contents: read}
+defaults: {run: {working-directory: Dayflow, shell: bash}}
+jobs:
+  probe:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen >/dev/null 2>&1; xcodegen generate
+      - run: |
+          id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k,v in sorted(d.items()) if 'iOS' in k for x in v if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'Max' not in x['name']][-1])")
+          set +e
+          for sign in "CODE_SIGNING_ALLOWED=NO" "CODE_SIGN_IDENTITY=-"; do
+            echo "PROBE == $sign"
+            xcodebuild test -project Dayflow.xcodeproj -scheme DayflowUITests -only-testing:DayflowUITests/PurchaseTests -destination "id=$id" -derivedDataPath "build-${sign%%=*}" "$sign" > "$sign.log" 2>&1
+            grep -E 'error:|Test Case.*(passed|failed)|SKTest|StoreKit' "$sign.log" | sort -u | cut -c1-900 | head -20 | sed 's/^/PROBE /'
+            find "build-${sign%%=*}" -name '*.storekit' | sed 's/^/PROBE file /'
+          done
+          xcrun simctl spawn "$id" log show --last 6m --style compact --predicate 'process == "storekitd" OR (process == "Dayflow" AND subsystem CONTAINS "storekit")' 2>/dev/null | grep -iE 'error|fail|test|octane|product' | tail -40 | cut -c1-400 | sed 's/^/PROBE log /'
