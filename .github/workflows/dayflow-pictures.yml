@@ -1,0 +1,24 @@
+# Temporary: copies whatever a Dayflow build has produced so far into the branch.
+name: Dayflow pictures
+on:
+  push:
+    paths: [".github/workflows/dayflow-pictures.yml"]
+permissions: {contents: write, actions: read}
+defaults: {run: {shell: bash}}
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: "${{ github.ref_name }}"}
+      - env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/dayflow.yml/runs?per_page=1" --jq '.workflow_runs[0].id')
+          for n in macOS iOS; do gh run download "$run" -n $n -D /tmp/art/$n || echo "no $n yet"; done
+          which convert || sudo apt-get install -y imagemagick >/dev/null
+          cd Dayflow; mkdir -p Screenshots
+          src=/tmp/art/iOS; [ -d $src ] || src=/tmp/art/macOS
+          cp -r $src/Dayflow.xcodeproj $src/App $src/Widgets .
+          for f in /tmp/art/*/shots/*.png; do w=1400; [[ $f == *iphone* ]] && w=600; convert "$f" -resize ${w}x -quality 88 "Screenshots/$(basename "$f" .png).jpg"; done
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A . && git commit -m "Add generated Dayflow project and screenshots" && git push
