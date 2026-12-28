@@ -274,7 +274,7 @@ final class Planner {
 
     /// Which calendar this device last saw each task's event in. Kept per device on purpose:
     /// iCloud can deliver a task before Google delivers its event, and that must not look like a deletion.
-    @ObservationIgnored private var seen: [String: String] {
+    private var seen: [String: String] {
         get { isDemo ? [:] : UserDefaults.standard.dictionary(forKey: "seenEvents") as? [String: String] ?? [:] }
         set { if !isDemo { UserDefaults.standard.set(newValue, forKey: "seenEvents") } }
     }
