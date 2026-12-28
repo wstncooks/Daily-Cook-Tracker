@@ -10,6 +10,8 @@ final class Subscription {
     enum Access { case checking, open, locked }
     private(set) var access = Access.checking
     private(set) var product: Product?
+    /// Length of the free trial in days. nil once this Apple Account has used it.
+    private(set) var trialDays: Int?
     private(set) var isBusy = false
     var problem: String?
     @ObservationIgnored private var updates: Task<Void, Never>?
@@ -46,12 +48,29 @@ final class Subscription {
         return false
     }
 
-    func refresh() async { access = await Self.isActive() ? .open : .locked }
+    func refresh() async {
+        access = await Self.isActive() ? .open : .locked
+        // Someone whose subscription has ended has already had the trial.
+        if access == .locked { await checkTrial() }
+    }
 
     func loadProduct() async {
         guard product == nil else { return }
         product = try? await Product.products(for: [Self.productID]).first
+        await checkTrial()
         problem = product == nil ? "Couldn't reach the App Store. Check your connection and try again." : nil
+    }
+
+    private func checkTrial() async {
+        trialDays = nil
+        guard let plan = product?.subscription, let offer = plan.introductoryOffer, offer.paymentMode == .freeTrial, await plan.isEligibleForIntroOffer else { return }
+        switch offer.period.unit {
+        case .day: trialDays = offer.period.value
+        case .week: trialDays = offer.period.value * 7
+        case .month: trialDays = offer.period.value * 30
+        case .year: trialDays = offer.period.value * 365
+        @unknown default: break
+        }
     }
 
     func subscribe() async {

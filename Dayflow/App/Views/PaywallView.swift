@@ -25,6 +25,10 @@ struct PaywallView: View {
     private var store = Subscription.shared
     private let features = [("calendar", "Your calendars and tasks on one timeline"), ("sparkles", "Plan my day, focus sessions, quests and badges"),
                             ("creditcard", "Spending, budgets and Back Tap logging"), ("macbook.and.iphone", "iPhone and Mac, synced through iCloud")]
+    private var title: String {
+        if let days = store.trialDays { return "Start \(days)-day free trial" }
+        return store.product.map { "Subscribe for \($0.displayPrice) a month" } ?? "Subscribe"
+    }
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
@@ -38,10 +42,13 @@ struct PaywallView: View {
                     }
                 }
                 VStack(spacing: 12) {
+                    if let days = store.trialDays, let price = store.product?.displayPrice {
+                        Text("\(days) days free, then \(price) a month").font(.title3.weight(.semibold)).multilineTextAlignment(.center).accessibilityIdentifier("trial-terms")
+                    }
                     Button { Task { await store.subscribe() } } label: {
                         ZStack {
                             if store.isBusy { ProgressView().tint(Theme.onAccent) }
-                            Text(store.product.map { "Subscribe for \($0.displayPrice) a month" } ?? "Subscribe").opacity(store.isBusy ? 0 : 1)
+                            Text(title).opacity(store.isBusy ? 0 : 1)
                         }
                         .font(.headline).foregroundStyle(Theme.onAccent).frame(maxWidth: .infinity).frame(height: 52)
                         .background(Theme.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -49,7 +56,8 @@ struct PaywallView: View {
                     .buttonStyle(.plain).disabled(store.isBusy).accessibilityIdentifier("subscribe")
                     Button("Restore purchase") { Task { await store.restore() } }.buttonStyle(.plain).font(.subheadline.weight(.medium)).disabled(store.isBusy)
                     if let problem = store.problem { Text(problem).font(.footnote).multilineTextAlignment(.center) }
-                    Text("Renews every month until you cancel. Cancel any time in your App Store account, at least a day before it renews.")
+                    Text(store.trialDays == nil ? "Renews every month until you cancel. Cancel any time in your App Store account, at least a day before it renews."
+                         : "You pay nothing today. When the trial ends, it renews every month until you cancel. Cancel in your App Store account at least a day before the trial ends and you won't be charged.")
                         .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 20) { Link("Terms", destination: Links.terms); Link("Privacy", destination: Links.privacy) }.font(.caption.weight(.medium)).tint(Theme.accent)
                 }

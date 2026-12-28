@@ -16,7 +16,7 @@
           "familyShareable" : false,
           "groupNumber" : 1,
           "internalID" : "6500000001",
-          "introductoryOffer" : null,
+          "introductoryOffer" : { "internalID" : "6500000002", "paymentMode" : "free", "subscriptionPeriod" : "P1W" },
           "localizations" : [
             { "description" : "Full access on iPhone and Mac", "displayName" : "Dayflow Monthly", "locale" : "en_US" }
           ],

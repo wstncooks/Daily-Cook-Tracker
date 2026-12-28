@@ -61,14 +61,15 @@ TestFlight builds use iCloud's Production database, which starts empty. Skip thi
 
 ### 4. The subscription
 
-Dayflow opens with one $4.00 monthly subscription. A purchase on iPhone also opens the Mac app. Running from Xcode uses the test store in `Config/Dayflow.storekit`, so nothing is charged.
+Dayflow opens with one $4.00 monthly subscription, after a 7-day free trial for new subscribers. A purchase on iPhone also opens the Mac app. Running from Xcode uses the test store in `Config/Dayflow.storekit`, so nothing is charged.
 
 1. In App Store Connect, open Business and accept the **Paid Apps** agreement, with your bank and tax details. Prices don't load without it.
 2. Create the app first (step 5.1), then open it and choose **Subscriptions**. Create a group called Dayflow.
 3. Add a subscription with the product ID `com.wstncooks.dayflow.monthly`, a length of 1 month and a price of $4.00. The ID must match exactly.
-4. Fill in its display name, description and review screenshot (`Screenshots/iphone-paywall-dark.jpg` works).
-5. For the App Store release, select the subscription on the version page so both are reviewed together. TestFlight doesn't need this, and testers are never charged.
-6. Use `PRIVACY.md` as the privacy policy address. If this repository becomes private, put the page somewhere public and change `Links.privacy` in `App/Views/PaywallView.swift`.
+4. In the same subscription, add an **introductory offer**: type Free, 1 week, all countries, no end date. The app shows the trial only once this exists.
+5. Fill in its display name, description and review screenshot (`Screenshots/iphone-paywall-dark.jpg` works).
+6. For the App Store release, select the subscription on the version page so both are reviewed together. TestFlight doesn't need this, and testers are never charged.
+7. Use `PRIVACY.md` as the privacy policy address. If this repository becomes private, put the page somewhere public and change `Links.privacy` in `App/Views/PaywallView.swift`.
 
 ### 5. TestFlight
 
