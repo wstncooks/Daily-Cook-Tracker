@@ -21,6 +21,14 @@ A shared planner for two people: tasks, goals, habits, a weekly check-in, and Wh
 - **Calendar:** month view with tasks and daily sales.
 - **Weekly check-in:** wins, struggles, gratitude and next week's top 3, next to that week's stats.
 
+## Voice
+
+Tap the mic next to quick-add, the calendar box or the Go Live amount, then speak. It stops by itself after a short pause.
+
+- **Tasks and events:** your words fill the box for you to check before you tap Add. Try "Ship orders by Friday, high priority, for Sam" or "Dentist Tuesday 2 pm".
+- **Go Live:** one tap logs one amount ("twenty five", "$12.50"), "giveaway" or "undo". Unclear phrases log nothing, and amounts over $200 wait for you to tap Add sale.
+- **Where it works:** the published artifact uses the `dictation` capability, which needs a Chromium browser (Chrome, Edge) or the Claude desktop app, and must be declared on the artifact. The standalone page uses the browser's own speech recognition, which may send audio to the browser's maker. Where neither exists, the mic is hidden; your phone keyboard's own mic key still works in text boxes.
+
 ## Google Calendar
 
 Works in the published Claude artifact only. It uses each viewer's own Google Calendar connector (Claude → Settings → Connectors), so there are no API keys. Events are read live and are never saved in the shared tracker data. The artifact must declare the `mcp` capability for `Google Calendar` with `list_calendars`, `list_events`, `create_event`, `update_event` and `delete_event`.

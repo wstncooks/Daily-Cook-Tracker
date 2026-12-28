@@ -1,5 +1,5 @@
 <title>Daily Cook Tracker</title>
-<meta name="claude:search" content="A shared planner for a couple: daily tasks, goals, habits, a weekly check-in and live-stream sales tracking. Its Schedule screen shows and edits the viewer's Google Calendar as a week grid on a computer and a day list on a phone. Clean green and white app with a side menu or bottom tabs. Also called a family organizer, planner or calendar app.">
+<meta name="claude:search" content="A shared planner for a couple: daily tasks, goals, habits, a weekly check-in and live-stream sales tracking. Its Schedule screen shows and edits the viewer's Google Calendar as a week grid on a computer and a day list on a phone. Clean green and white app with a side menu or bottom tabs. Tasks, events and sales can also be added by voice where the browser allows it. Also called a family organizer, planner or calendar app.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -138,6 +138,10 @@ label.f span.hint{font-weight:500;color:var(--muted);font-size:.78rem}
 .pri-2{background:var(--bad)}.pri-1{background:transparent}.pri-0{background:var(--muted);opacity:.4}
 .quick{display:flex;gap:8px}
 .quick input{flex:1}
+.mic{min-width:44px;padding-inline:10px}
+.mic.on{background:var(--live);border-color:var(--live);color:#fff;animation:pulse 1.4s infinite}
+@media (prefers-reduced-motion:reduce){.mic.on{animation:none}}
+@media (max-width:520px){.quick:has(.mic){flex-wrap:wrap}.quick:has(.mic) input{flex:1 1 calc(100% - 60px)}.quick:has(.mic) .btn.primary{flex:1}}
 .parse{font-size:.78rem;color:var(--muted);min-height:1.2em;margin-top:6px;display:flex;gap:6px;flex-wrap:wrap}
 .group-h{font-size:.75rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:14px 0 2px}
 .group-h.over{color:var(--bad)}
@@ -333,6 +337,7 @@ const ICON = {
   review:'<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',
   settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>',
   more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
+  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
   check:'<path d="m5 12 5 5 9-10"/>', plus:'<path d="M12 5v14M5 12h14"/>', left:'<path d="m15 6-6 6 6 6"/>', right:'<path d="m9 6 6 6-6 6"/>',
   x:'<path d="M6 6l12 12M18 6 6 18"/>', upload:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>', edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>'
 };
@@ -377,6 +382,7 @@ let pendingRender = false, renderQueued = false;
 function scheduleRender(){
   if (renderQueued) return; renderQueued = true;
   requestAnimationFrame(() => { renderQueued = false;
+    if (voice.id && !voiceIsSale()) { pendingRender = true; renderChrome(); return; }
     const ae = document.activeElement;
     const typing = ae && $("#view").contains(ae) && (ae.tagName === "TEXTAREA" || (ae.tagName === "INPUT" && /text|search|number/.test(ae.type)));
     if (typing && ae.value !== "") { pendingRender = true; renderChrome(); return; }
@@ -385,7 +391,7 @@ function scheduleRender(){
     if (fid) { const n = document.getElementById(fid); if (n) n.focus(); }
   });
 }
-document.addEventListener("focusout", () => setTimeout(() => { if (pendingRender) { pendingRender = false; scheduleRender(); } }, 50));
+document.addEventListener("focusout", e => (e.relatedTarget && e.target.form && e.relatedTarget.form === e.target.form) || setTimeout(() => { if (pendingRender) { pendingRender = false; scheduleRender(); } }, 50));
 
 async function initStore(){
   const c = window.claude;
@@ -492,7 +498,7 @@ function parseQuick(text, base){
   || take(/\s(this|next) month\b/i, m => { o.horizon = "month"; o.date = ymd(new Date(t0.getFullYear(), t0.getMonth() + (m[1].toLowerCase() === "next" ? 1 : 0), 1)); tags.push(m[0].trim()); })
   || take(/\s(this|next) year\b/i, m => { o.horizon = "year"; o.date = `${t0.getFullYear() + (m[1].toLowerCase() === "next" ? 1 : 0)}-01-01`; tags.push(m[0].trim()); })
   || take(/\ssomeday\b/i, () => { o.horizon = "someday"; o.date = todayS(); tags.push("Someday"); })
-  || take(/\s(?:on\s)?(sun|mon|tue|wed|thu|fri|sat)[a-z]*\b/i, m => { const want = DOW.findIndex(d => d.toLowerCase() === m[1].toLowerCase()); let d = new Date(t0); while (d.getDay() !== want) d = addDays(d, 1); setDay(d); })
+  || take(/\s(?:on\s)?(sun(?:day)?|mon(?:day)?|tue(?:s|sday)?|wed(?:s|nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?)\b/i, m => { const want = DOW.findIndex(d => d.toLowerCase() === m[1].slice(0, 3).toLowerCase()); let d = new Date(t0); while (d.getDay() !== want) d = addDays(d, 1); setDay(d); })
   || take(/\s(\d{1,2})\/(\d{1,2})\b/, m => { let d = new Date(t0.getFullYear(), +m[1] - 1, +m[2]); if (ymd(d) < todayS()) d = new Date(t0.getFullYear() + 1, +m[1] - 1, +m[2]); setDay(d); });
   o.title = s.replace(/\s+/g, " ").trim();
   return {o, tags};
@@ -585,7 +591,7 @@ function taskRow(t, ds){
 }
 function quickAdd(id, base, ph){
   return `<form class="stack" data-form="quick" data-base='${esc(JSON.stringify(base))}' style="gap:0">
-    <div class="quick"><input type="text" id="${id}" name="q" autocomplete="off" placeholder="${esc(ph || "Add a task… try “Ship orders tomorrow !high #business @" + cfg().names[me].toLowerCase() + "”")}">
+    <div class="quick"><input type="text" id="${id}" name="q" autocomplete="off" placeholder="${esc(ph || "Add a task… try “Ship orders tomorrow !high #business @" + cfg().names[me].toLowerCase() + "”")}">${micBtn(id, "Say a task")}
     <button class="btn primary" type="submit">${ic("plus")}Add</button>
     <button class="btn" type="button" data-act="new-task" data-base='${esc(JSON.stringify(base))}' title="More options">${ic("edit")}</button></div>
     <div class="parse" data-parse></div></form>`;
@@ -726,7 +732,7 @@ function vTasks(){
     ${quickAdd("qa-tasks", base)}
     <div class="tlist">${body}</div>
   </div>
-  <div class="card small muted"><b style="color:var(--ink)">Quick-add shortcuts:</b> <code>today</code> <code>tomorrow</code> <code>fri</code> <code>12/24</code> <code>this week</code> <code>next month</code> <code>this year</code> <code>someday</code> · <code>!high</code> <code>!low</code> · <code>#business</code> · <code>@${esc(cfg().names.a.toLowerCase())}</code> <code>@${esc(cfg().names.b.toLowerCase())}</code> <code>@both</code> · <code>every day</code> <code>weekdays</code> <code>weekly</code> <code>monthly</code></div>`;
+  <div class="card small muted"><b style="color:var(--ink)">Quick-add shortcuts:</b> <code>today</code> <code>tomorrow</code> <code>fri</code> <code>12/24</code> <code>this week</code> <code>next month</code> <code>this year</code> <code>someday</code> · <code>!high</code> <code>!low</code> · <code>#business</code> · <code>@${esc(cfg().names.a.toLowerCase())}</code> <code>@${esc(cfg().names.b.toLowerCase())}</code> <code>@both</code> · <code>every day</code> <code>weekdays</code> <code>weekly</code> <code>monthly</code>${voice.eng ? `<br><b style="color:var(--ink)">By voice:</b> tap the mic and say “Ship orders by Friday, high priority, for ${esc(cfg().names.b)}”. Check it, then tap Add.` : ""}</div>`;
 }
 
 /* ---------- GOALS ---------- */
@@ -823,6 +829,151 @@ function vSales(){
   </div>`;
 }
 
+/* ---------- VOICE ----------
+   Speech fills the same boxes you type in, so quick-add and event parsing work unchanged.
+   In Claude the "dictation" capability supplies the words; the standalone page uses the browser's
+   own speech recognition. With neither, no mic is drawn. The mic only listens after a tap. */
+const voice = {eng: null, id: null, base: "", done: "", part: "", timer: 0, note: ""};
+const SPOKEN_NUM = {zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90};
+const VOICE_CHECK = 200; // spoken sales above this wait for a tap on Add sale
+const VOICE_MSG = {not_granted: "Microphone access is off for this tracker. You can still type.", unavailable: "Voice isn't available here. You can still type.", rate_limited: "The microphone is busy. Try again in a moment.", upstream_error: "Voice stopped working. Try again, or type instead."};
+
+function micBtn(id, label){
+  if (!voice.eng) return "";
+  const on = voice.id === id;
+  return `<button class="btn mic ${on ? "on" : ""}" type="button" data-act="voice" data-for="${id}" data-label="${esc(label)}" aria-pressed="${on}" aria-label="${esc(label)}" title="${esc(label)}">${ic("mic")}</button>`;
+}
+// "ship orders by Friday high priority for Wife" -> "ship orders Friday !high @wife"
+function spokenTask(text){
+  const c = cfg(), rx = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), days = "sunday|monday|tuesday|wednesday|thursday|friday|saturday";
+  let s = " " + text.replace(/[.,!?]+(?=\s|$)/g, "") + " ";
+  s = s.replace(/\s(?:with |as |at )?(high|low) priority(?=\s)/i, (_, p) => " !" + p.toLowerCase());
+  s = s.replace(/\s(?:hashtag|category) ([\w-]+)(?=\s)/i, (m, w) => { const hit = c.categories.find(x => x.toLowerCase() === w.toLowerCase()); return hit ? " #" + hit : m; });
+  s = s.replace(/\sfor (?:both of us|both|us)(?=\s)/i, " @both").replace(/\sfor me(?=\s)/i, " @me");
+  if (!/\s@/.test(s)) for (const k of ["a", "b"]) {
+    const n = c.names[k].trim(); if (!n) continue;
+    const next = s.replace(new RegExp(`\\sfor ${rx(n)}(?=\\s)`, "i"), " @" + n.split(/\s+/)[0]);
+    if (next !== s) { s = next; break; }
+  }
+  s = s.replace(new RegExp(`\\s(?:(?:by|on|due) )?next (${days})(?=\\s)`, "i"), (_, w) => { let d = weekStartOf(addDays(new Date(), 7)); while (d.toLocaleDateString("en-US", {weekday: "long"}).toLowerCase() !== w.toLowerCase()) d = addDays(d, 1); return ` ${d.getMonth() + 1}/${d.getDate()}`; });
+  s = s.replace(new RegExp(`\\s(?:(?:by|on|due) )?(${MON.join("|")}) (\\d{1,2})(?:st|nd|rd|th)?(?=\\s)`, "i"), (_, m, d) => ` ${MON.findIndex(x => x.toLowerCase() === m.toLowerCase()) + 1}/${d}`);
+  s = s.replace(new RegExp(`\\s(?:by|on|due|this) (?=(?:today|tonight|tomorrow|${days}|\\d{1,2}/\\d{1,2})\\s)`, "i"), " ");
+  return s.replace(/\s+/g, " ").trim();
+}
+const spokenEvent = text => text.replace(/\b([ap])\.? ?m\b\.?/gi, "$1m").replace(/[.,!?]+$/, "").trim();
+function wordsToNum(words){ // plain English numbers only; anything unusual is null
+  if (words.length === 1 && /^\d+(\.\d{1,2})?$/.test(words[0])) return +words[0];
+  let total = 0, last = Infinity, any = false, hundred = false;
+  for (const w of words) {
+    if (w === "and" && hundred) continue;
+    if (w === "hundred") { if (!any || hundred || total < 1 || total > 9) return null; total *= 100; hundred = true; last = 100; continue; }
+    const n = SPOKEN_NUM[w]; if (n === undefined) return null;
+    if (any && !(n > 0 && ((last === 100) || (last >= 20 && last < 100 && n < 10)))) return null;
+    total += n; last = n; any = true;
+  }
+  return any ? total : null;
+}
+// One sale per phrase: {a: amount}, {give: true}, {undo: true}, or null when it isn't clearly one amount.
+function spokenSale(text){
+  let s = text.toLowerCase().replace(/(\d),(?=\d{3}\b)/g, "$1").replace(/[,!?]|\.(?!\d)/g, " ").replace(/-/g, " ").replace(/\s+/g, " ").trim();
+  if (/^(undo|undo last|undo that|scratch that)$/.test(s)) return {undo: true};
+  if (/^(a |one |add |log )*(a )?give ?away$/.test(s)) return {give: true};
+  s = s.replace(/^(?:(?:add|log|sold|sale|it|that|a|of|for|at|another) )+/, "").replace(/ (?:sale|sold|please)$/, "");
+  const m = s.match(/^\$ ?(\d+(?:\.\d{1,2})?)(?: dollars?)?$/); if (m) return +m[1] > 0 ? {a: +m[1]} : null;
+  const p = s.match(/^(.+?) (?:dollars?|bucks?)(?: (?:and )?(.+?)(?: cents?)?)?$/);
+  const whole = wordsToNum((p ? p[1] : s).split(" ")), cents = p && p[2] ? wordsToNum(p[2].split(" ")) : 0;
+  if (whole == null || cents == null || cents > 99 || cents % 1) return null;
+  const a = Math.round((whole + cents / 100) * 100) / 100; return a > 0 ? {a} : null;
+}
+const voiceIsSale = () => voice.id === "live-amt";
+function voicePaint(){
+  document.querySelectorAll('[data-act="voice"]').forEach(b => { const on = b.dataset.for === voice.id; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.setAttribute("aria-label", on ? "Stop listening" : b.dataset.label); });
+  const n = $("[data-voice-note]"); if (n) n.textContent = voice.note;
+}
+function voiceShow(){
+  const said = (voice.done + voice.part).trim();
+  if (voiceIsSale()) voice.note = said ? `Heard “${said}”` : "Listening… say one amount, like “twenty five”.";
+  else {
+    const i = document.getElementById(voice.id);
+    if (i && said) { i.value = [voice.base, i.name === "eq" ? spokenEvent(said) : spokenTask(said)].filter(Boolean).join(" "); i.dispatchEvent(new Event("input", {bubbles: true})); }
+  }
+  voicePaint();
+}
+function voiceWait(ms){ clearTimeout(voice.timer); voice.timer = setTimeout(voiceStop, ms); }
+function voiceHeard(text, final){
+  if (!voice.id) return;
+  if (final) { voice.done += text; voice.part = ""; } else voice.part = text;
+  voiceShow(); if (voice.done || voice.part) voiceWait(voiceIsSale() ? 1200 : 2200);
+}
+function voiceStart(id){
+  const i = document.getElementById(id); if (!i || !voice.eng) return;
+  if (voice.id) { voiceStop(); return; }
+  Object.assign(voice, {id, base: id === "live-amt" ? "" : i.value.trim(), done: "", part: ""});
+  voiceWait(60000); voiceShow(); // covers the permission question; shortened once listening
+  voice.eng.start();
+}
+function voiceStop(){ clearTimeout(voice.timer); if (!voice.id) return; voice.timer = setTimeout(() => voiceEnd("stopped"), 6000); voice.eng.stop(); }
+function voiceDrop(){ clearTimeout(voice.timer); if (!voice.id) return; voice.id = null; voice.note = ""; voicePaint(); voice.eng.stop(); }
+function voiceEnd(reason){ // the engine has delivered its last words
+  clearTimeout(voice.timer); if (!voice.id) return;
+  const id = voice.id, sale = voiceIsSale(), said = (voice.done + voice.part).trim();
+  voice.id = null; voice.note = "";
+  if (reason === "unavailable") { voice.eng = null; document.querySelectorAll('[data-act="voice"]').forEach(b => b.remove()); }
+  if (VOICE_MSG[reason]) toast(VOICE_MSG[reason]);
+  else if (!said && reason !== "dismissed" && reason !== "hidden") toast("Didn't hear anything. Tap the mic and try again.");
+  if (sale && said && !VOICE_MSG[reason]) voiceSale(said);
+  voicePaint();
+  const i = document.getElementById(id);
+  if (!sale && said && i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+  else if (pendingRender) { pendingRender = false; scheduleRender(); }
+}
+function voiceSale(said){
+  const r = spokenSale(said), l = liveDoc(); if (!l) return;
+  if (!r) { toast(`Heard “${said.slice(0, 60)}”. Nothing logged. Say one amount, like “twenty five”.`); return; }
+  if (r.undo) { if (!(l.sales || []).length) { toast("Nothing to undo."); return; } liveUpdate(x => ({sales: x.sales.slice(0, -1)})); toast("Removed the last entry"); return; }
+  if (r.give) { liveUpdate(x => ({sales: [...(x.sales || []), {a: 0, g: 1, t: Date.now()}]})); toast("Logged a giveaway"); return; }
+  if (r.a > VOICE_CHECK) { const i = $("#live-amt"); if (i) { i.value = r.a; i.focus(); } toast(`Heard ${money(r.a, 2)}. Tap Add sale if that's right.`); return; }
+  liveUpdate(x => ({sales: [...(x.sales || []), {a: r.a, t: Date.now()}]})); toast(`Logged ${money(r.a, 2)}`);
+}
+function claudeVoice(d){
+  let n = 0, open = false; // open: this session's own events have begun, so late ones from the last session are ignored
+  d.onPartial(e => { if (open) voiceHeard(e.text, false); }); d.onFinal(e => { if (open) voiceHeard(e.text, true); });
+  d.onState(e => {
+    if (e.state === "starting" || e.state === "listening") open = true;
+    if (e.state === "listening" && voice.id) voiceWait(10000);
+    else if (e.state === "idle" && open) { open = false; voiceEnd(e.reason); }
+  });
+  return {
+    start(){ const k = ++n; open = false; d.start().catch(e => { if (k === n) voiceEnd(e && e.code || "upstream_error"); }); },
+    stop(){ const k = n; d.stop().then(() => { if (k === n) voiceEnd("stopped"); }, () => { if (k === n) voiceEnd("upstream_error"); }); }
+  };
+}
+function browserVoice(SR){
+  let cur = null;
+  return {
+    start(){
+      const r = cur = new SR(); let reason = "stopped"; r.lang = "en-US"; r.interimResults = true;
+      const mine = fn => e => { if (cur === r) fn(e); };
+      r.onstart = mine(() => voiceWait(10000));
+      r.onresult = mine(e => { let done = "", part = ""; for (const x of e.results) if (x.isFinal) done += x[0].transcript; else part += x[0].transcript; voice.done = done; voiceHeard(part, false); });
+      r.onerror = mine(e => { reason = {"not-allowed": "not_granted", "service-not-allowed": "not_granted", "audio-capture": "not_granted", "no-speech": "stopped", aborted: "stopped", "language-not-supported": "unavailable"}[e.error] || "upstream_error"; });
+      r.onend = mine(() => { cur = null; voiceEnd(reason); });
+      try { r.start(); } catch { cur = null; voiceEnd("upstream_error"); }
+    },
+    stop(){ const r = cur; if (!r) return; if (!voice.id) { cur = null; r.abort(); } else r.stop(); }
+  };
+}
+async function initVoice(){
+  const c = window.claude;
+  if (c && typeof c.use === "function") { try { const d = await c.use("dictation"); if (d) voice.eng = claudeVoice(d); } catch {} }
+  else { const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (SR) voice.eng = browserVoice(SR); }
+  if (voice.eng) scheduleRender();
+}
+window.addEventListener("hashchange", voiceDrop);
+document.addEventListener("input", e => { if (e.isTrusted && e.target.id === voice.id) voiceDrop(); }); // typing takes over
+document.addEventListener("submit", e => { if (voice.id && e.target.contains(document.getElementById(voice.id))) voiceDrop(); }, true);
+document.addEventListener("keydown", e => { if (e.key === "Escape") voiceDrop(); });
+
 /* ---------- LIVE ---------- */
 const liveSales = l => (l.sales || []).filter(x => !x.g);
 const liveGross = l => liveSales(l).reduce((t, x) => t + num(x.a), 0);
@@ -848,6 +999,7 @@ function vLive(){
       <div class="card stack">
         <h2>Tips</h2>
         <div class="small">• Use the keypad for common prices, or type any amount and press Enter.</div>
+        ${voice.eng ? `<div class="small">• Hands full? Tap the mic and say one amount, like “twenty five”, or say “giveaway” or “undo”. It logs that and stops listening. Sales over ${money(VOICE_CHECK)} wait for you to tap Add sale.</div>` : ""}
         <div class="small">• Log giveaways separately so they don't inflate your sales.</div>
         <div class="small">• When you end, add peak viewers, followers, shipping and cost of goods. Fees are estimated from your settings (${esc(c.commissionPct)}% + ${esc(c.processingPct)}% + ${esc(money(c.processingFixed, 2))}).</div>
         <div class="small">• Already finished? <a href="#sales" data-act="new-stream">Log a stream after the fact</a> or import your Whatnot CSV.</div>
@@ -871,7 +1023,8 @@ function vLive(){
     <div class="card stack">
       <div class="card-h" style="margin:0"><h2>Log a sale</h2><span class="small muted">Tap = one item sold</span></div>
       <div class="pad">${amts.map(v => `<button data-act="live-sale" data-v="${v}">$${v}</button>`).join("")}</div>
-      <form class="quick" data-form="live-custom"><input type="number" step="any" min="0" id="live-amt" name="amt" placeholder="Other amount" inputmode="decimal"><button class="btn primary" type="submit">Add sale</button><button class="btn" type="button" data-act="live-give">+ Giveaway</button></form>
+      <form class="quick" data-form="live-custom"><input type="number" step="any" min="0" id="live-amt" name="amt" placeholder="Other amount" inputmode="decimal">${micBtn("live-amt", "Say a sale")}<button class="btn primary" type="submit">Add sale</button><button class="btn" type="button" data-act="live-give">+ Giveaway</button></form>
+      ${voice.eng ? `<div class="small muted" role="status" data-voice-note style="min-height:1.5em">${esc(voice.note)}</div>` : ""}
     </div>
     <div class="card"><div class="card-h"><h2>Feed</h2><span class="small muted num">${(l.sales || []).length} entries</span></div>
       <div class="feed">${feed.length ? feed.map(x => `<div><span class="muted num">${new Date(x.t).toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit"})}</span><span class="num">${x.g ? '<span class="chip">giveaway</span>' : "<b>" + esc(money(x.a, 2)) + "</b>"}</span></div>`).join("") : '<div class="muted">Sales appear here as you tap.</div>'}</div></div>
@@ -1088,7 +1241,7 @@ const whenLabel = o => `${fmtDate(ymd(o.s), {weekday: "short", month: "short", d
 const isoLocal = d => `${ymd(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}:00`;
 const gcTimes = o => ({startTime: isoLocal(o.s), endTime: isoLocal(o.e), allDay: o.allDay, timeZone: TZ});
 function gcQuick(id, ds){
-  return `<form data-form="gquick" data-ds="${esc(ds)}"><div class="quick"><input type="text" id="${id}" name="eq" autocomplete="off" aria-label="Add an event to Google Calendar" placeholder="Add an event… try “Dentist Tuesday 2pm”"><button class="btn primary" type="submit">${ic("plus")}Add</button></div><div class="parse" data-gparse></div></form>`;
+  return `<form data-form="gquick" data-ds="${esc(ds)}"><div class="quick"><input type="text" id="${id}" name="eq" autocomplete="off" aria-label="Add an event to Google Calendar" placeholder="Add an event… try “Dentist Tuesday 2pm”">${micBtn(id, "Say an event")}<button class="btn primary" type="submit">${ic("plus")}Add</button></div><div class="parse" data-gparse></div></form>`;
 }
 // Writes are never repeated automatically: a failed reply can still mean Google saved it.
 async function gcWrite(tool, input){
@@ -1508,6 +1661,7 @@ document.addEventListener("click", e => {
     case "toggle": toggleTask(d.id, d.ds); return;
     case "edit-task": taskForm(S.tasks.get(d.id)); return;
     case "new-task": { const f = el.closest("form"); const q = f ? f.querySelector("input[name=q]").value : ""; const {o} = parseQuick(q, findBase(el)); taskForm({...o, id: ""}); return; }
+    case "voice": voiceStart(d.for); return;
     case "person": ui.person = d.k; render(); return;
     case "ttab": ui.taskTab = d.k; render(); return;
     case "tshift": ui.anchor = shift(ui.taskTab, ui.anchor, +d.n); render(); return;
@@ -1600,7 +1754,9 @@ function render(){
   const v = view();
   const fn = {today: vToday, schedule: vSchedule, tasks: vTasks, goals: vGoals, sales: vSales, live: vLive, habits: vHabits, calendar: vCalendar, review: vReview, settings: vSettings}[v];
   const scroll = window.scrollY;
+  const drafts = [...document.querySelectorAll("#view input[name=q],#view input[name=amt]")].filter(i => i.value).map(i => [i.id, i.value]);
   $("#view").innerHTML = (offlineNote ? '<div class="banner">Can\'t reach your shared data right now. What you see may be out of date.</div>' : "") + fn();
+  drafts.forEach(([id, val]) => { const i = document.getElementById(id); if (i) { i.value = val; i.dispatchEvent(new Event("input", {bubbles: true})); } });
   window.scrollTo(0, scroll);
   const tg = $("#tg-scroll"); if (tg) { if (ui.schScroll == null) ui.schScroll = 7 * HOUR; tg.scrollTop = ui.schScroll; }
   gcNeed();
@@ -1609,5 +1765,6 @@ function render(){
 renderChrome();
 initStore();
 initCalendar();
+initVoice();
 })();
 </script>
