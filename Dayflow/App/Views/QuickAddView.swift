@@ -1,0 +1,77 @@
+import SwiftUI
+
+struct QuickAddView: View {
+    /// The open slot this was started from, if any.
+    var slot: Date?
+    @Environment(Planner.self) private var planner
+    @Environment(\.dismiss) private var dismiss
+    @State private var text = ""
+    @State private var override: QuickEntry.Kind?
+    @FocusState private var focused: Bool
+
+    private var entry: QuickEntry {
+        var e = QuickParser().parse(text)
+        if let slot, e.startMinute == nil, e.day == nil { e.kind = .event }
+        if let override { e.kind = override }
+        if let slot, e.day == nil, e.startMinute == nil, e.kind == .event {
+            e.day = Calendar.current.startOfDay(for: slot)
+            e.startMinute = DayMath.minutes(slot, on: slot)
+        }
+        return e
+    }
+
+    var body: some View {
+        let e = entry
+        VStack(alignment: .leading, spacing: 18) {
+            TextField("Dentist Tuesday 2pm for 1h", text: $text)
+                .textFieldStyle(.plain).font(.title2.weight(.semibold)).focused($focused).onSubmit(add).submitLabel(.done)
+                .accessibilityLabel("What's coming up?")
+            HStack(spacing: 8) {
+                Picker("Save as", selection: Binding(get: { e.kind }, set: { override = $0 })) {
+                    Text("Event").tag(QuickEntry.Kind.event)
+                    Text("Task").tag(QuickEntry.Kind.task)
+                }
+                .pickerStyle(.segmented).labelsHidden().frame(width: 150)
+                Spacer()
+                Button("Add", action: add).buttonStyle(.borderedProminent).tint(Color(hex: "D9482A")).disabled(e.title.isEmpty)
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    if let label = when(e) { Chip(text: label, symbol: "calendar", tint: Theme.accent) }
+                    if e.startMinute != nil || e.duration != nil { Chip(text: DayMath.durationLabel(e.duration ?? (e.kind == .event ? 60 : 30)), symbol: "clock") }
+                    if let p = Priority(rawValue: e.priority), p != .none { Chip(text: p.label, symbol: "flag.fill", tint: p.tint) }
+                    if let c = e.category.flatMap({ TaskCategory(rawValue: $0) }) { Chip(text: c.label, symbol: c.symbol, tint: c.tint) }
+                    if text.isEmpty { Text("Try “Buy shipping labels tomorrow !high #errands”").font(.caption).foregroundStyle(.secondary) }
+                }
+            }
+            .frame(height: 24)
+        }
+        .padding(24)
+        .onAppear { focused = true }
+        #if os(macOS)
+        .frame(width: 520)
+        .onExitCommand { dismiss() }
+        #else
+        .presentationDetents([.height(210)])
+        .presentationDragIndicator(.visible)
+        .presentationBackground(.regularMaterial)
+        #endif
+    }
+
+    private func when(_ e: QuickEntry) -> String? {
+        if let d = e.day {
+            let day = Calendar.current.isDateInToday(d) ? "Today" : Calendar.current.isDateInTomorrow(d) ? "Tomorrow" : d.formatted(.dateTime.weekday().month().day())
+            return e.startMinute.map { "\(day), \(DayMath.date(minutes: $0, on: d).formatted(date: .omitted, time: .shortened))" } ?? (e.kind == .event ? "\(day), all day" : day)
+        }
+        if let slot, e.kind == .task { return slot.formatted(date: .omitted, time: .shortened) }
+        return text.isEmpty ? nil : e.kind == .event ? "All day" : "Inbox"
+    }
+
+    private func add() {
+        let e = entry
+        guard !e.title.isEmpty else { return }
+        let task = planner.add(e, on: slot ?? planner.day)
+        if let task, let slot, e.day == nil { planner.schedule(task, at: slot) }
+        dismiss()
+    }
+}

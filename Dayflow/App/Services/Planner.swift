@@ -1,0 +1,351 @@
+import CoreData
+import Observation
+import SwiftData
+import SwiftUI
+import WidgetKit
+
+enum PlanMode: String, CaseIterable, Identifiable {
+    case today = "Today", week = "Week", month = "Month"
+    var id: String { rawValue }
+}
+
+enum DragItem { case task(TodoItem), event(EventItem) }
+
+/// A quick-add or edit panel.
+enum Panel: Identifiable {
+    case quickAdd(Date?)
+    case task(TodoItem)
+    case event(EventDraft)
+    case settings
+    var id: String {
+        switch self {
+        case .quickAdd: "add"
+        case .task(let t): "task-\(t.uuid)"
+        case .event(let d): "event-\(d.id)"
+        case .settings: "settings"
+        }
+    }
+}
+
+/// Joins tasks, calendar, reminders and widgets. Views read from it and send every change through it.
+@MainActor @Observable
+final class Planner {
+    let container: ModelContainer
+    let calendar: CalendarStore
+    var mode = PlanMode.today
+    var day = Calendar.current.startOfDay(for: Date()) { didSet { calendar.show(day) } }
+    var panel: Panel?
+    var message: String?
+    /// Goes up each time a day is finished, which starts the confetti.
+    var celebrations = 0
+    @ObservationIgnored var drag: DragItem?
+    @ObservationIgnored let reminders = Reminders()
+    @ObservationIgnored private var observers: [NSObjectProtocol] = []
+    @ObservationIgnored private var outputs: Task<Void, Never>?
+    @ObservationIgnored private var lastSnapshot: WidgetSnapshot?
+    @ObservationIgnored private let isDemo: Bool
+
+    var context: ModelContext { container.mainContext }
+
+    init(container: ModelContainer, calendar: CalendarStore, isDemo: Bool = false) {
+        self.container = container
+        self.calendar = calendar
+        self.isDemo = isDemo
+        applyPreferences()
+        calendar.onChange = { [weak self] in self?.reconcile(); self?.publish() }
+        calendar.reload()
+        if !isDemo { reminders.activate() }
+        // Changes that arrive from the other device through iCloud.
+        observers.append(NotificationCenter.default.addObserver(forName: .NSPersistentStoreRemoteChange, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.applyPreferences(); self?.publish() }
+        })
+        reconcile()
+        publish()
+    }
+
+    // MARK: Reading
+
+    var tasks: [TodoItem] { (try? context.fetch(FetchDescriptor<TodoItem>())) ?? [] }
+
+    /// The most recently changed settings win if two devices made their own.
+    var preferences: AppPreferences? {
+        var d = FetchDescriptor<AppPreferences>(sortBy: [SortDescriptor(\.updatedAt, order: .reverse)])
+        d.fetchLimit = 1
+        return try? context.fetch(d).first
+    }
+
+    func updatePreferences(_ change: (AppPreferences) -> Void) {
+        let p = preferences ?? { let n = AppPreferences(); context.insert(n); return n }()
+        change(p)
+        p.updatedAt = Date()
+        save()
+        applyPreferences()
+        publish()
+    }
+
+    private func applyPreferences() {
+        let p = preferences
+        calendar.defaultKey = p?.defaultCalendar ?? ""
+        calendar.hidden = p?.hiddenSet ?? []
+    }
+
+    static func sorted(_ tasks: [TodoItem]) -> [TodoItem] {
+        tasks.sorted {
+            if $0.isDone != $1.isDone { return !$0.isDone }
+            if $0.priorityRaw != $1.priorityRaw { return $0.priorityRaw > $1.priorityRaw }
+            let a = $0.dueDate ?? .distantFuture, b = $1.dueDate ?? .distantFuture
+            return a == b ? $0.createdAt < $1.createdAt : a < b
+        }
+    }
+
+    static func progress(_ tasks: [TodoItem], on day: Date) -> (done: Int, total: Int) {
+        let mine = tasks.filter { $0.belongs(to: day) }
+        return (mine.filter(\.isDone).count, mine.count)
+    }
+
+    // MARK: Tasks
+
+    /// Returns the task, or nil when an event was made instead.
+    @discardableResult
+    func add(_ entry: QuickEntry, on fallback: Date?) -> TodoItem? {
+        let minutes = entry.duration ?? (entry.kind == .event ? 60 : 30)
+        if entry.kind == .event {
+            let base = entry.day ?? fallback ?? Date()
+            var draft: EventDraft
+            if let m = entry.startMinute {
+                let start = DayMath.date(minutes: m, on: base)
+                draft = EventDraft(start: start, end: start.addingTimeInterval(Double(minutes) * 60))
+            } else {
+                let start = Calendar.current.startOfDay(for: base)
+                draft = EventDraft(start: start, end: start, isAllDay: true)
+            }
+            draft.title = entry.title
+            attempt { try calendar.save(draft); Haptics.success(); if !Calendar.current.isDate(draft.start, inSameDayAs: day) { message = "Added to \(draft.start.formatted(.dateTime.weekday(.wide).month().day()))" } }
+            return nil
+        }
+        let t = TodoItem(title: entry.title)
+        t.priorityRaw = entry.priority
+        t.category = entry.category.flatMap { TaskCategory(rawValue: $0) }
+        t.durationMinutes = minutes
+        if let d = entry.day {
+            t.dueDate = entry.startMinute.map { DayMath.date(minutes: $0, on: d) } ?? Calendar.current.startOfDay(for: d)
+            t.dueHasTime = entry.startMinute != nil
+        }
+        context.insert(t)
+        save(); Haptics.tap(); publish()
+        return t
+    }
+
+    func toggle(_ task: TodoItem) {
+        let before = Self.progress(tasks, on: Date())
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) {
+            task.isDone.toggle()
+            task.completedAt = task.isDone ? Date() : nil
+        }
+        record()
+        save()
+        let after = Self.progress(tasks, on: Date())
+        if task.isDone, after.total > 0, after.done == after.total, before.done < after.done {
+            Haptics.success()
+            withAnimation(.spring) { celebrations += 1 }
+        } else if task.isDone { Haptics.check() } else { Haptics.tap() }
+        publish()
+    }
+
+    /// Keeps today's tally, and folds together copies made on two devices.
+    private func record() {
+        let key = DayMath.key(Date()), p = Self.progress(tasks, on: Date())
+        let found = (try? context.fetch(FetchDescriptor<DayRecord>(predicate: #Predicate { $0.dayKey == key }))) ?? []
+        let r = found.first ?? { let n = DayRecord(dayKey: key); context.insert(n); return n }()
+        r.completed = p.done
+        r.total = p.total
+        found.dropFirst().forEach(context.delete)
+    }
+
+    /// Puts the task on the calendar as a real event, or moves the one it has.
+    func schedule(_ task: TodoItem, at start: Date) {
+        var draft = EventDraft(existing: calendar.linked[task.uuid], start: start, end: start.addingTimeInterval(Double(task.durationMinutes) * 60))
+        draft.title = task.title
+        draft.notes = draft.existing?.notes ?? task.notes
+        draft.location = draft.existing?.location ?? ""
+        draft.calendarID = draft.existing?.calendarID
+        attempt {
+            try calendar.save(draft, taskID: task.uuid)
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { task.scheduledStart = start }
+            save(); Haptics.tap(); publish()
+        }
+    }
+
+    func scheduleNext(_ task: TodoItem) {
+        guard calendar.access == .granted else { message = CalendarError.noAccess.errorDescription; return }
+        guard let start = nextOpenSlot(for: task.durationMinutes) else { message = "No open slot in the next two weeks."; return }
+        schedule(task, at: start)
+        if let s = task.scheduledStart { message = "Scheduled \(s.formatted(.dateTime.weekday().hour().minute()))" }
+    }
+
+    func nextOpenSlot(for duration: Int) -> Date? {
+        let open = (preferences?.dayStartHour ?? 8) * 60, close = (preferences?.dayEndHour ?? 21) * 60
+        for offset in 0..<14 {
+            let d = DayMath.adding(offset, to: Calendar.current.startOfDay(for: Date()))
+            let from = offset == 0 ? max(open, DayMath.minutes(Date(), on: d)) : open
+            guard from < close else { continue }
+            if let m = DayLayout.firstSlot(busy: blocks(on: d).map(\.minutes), within: from..<close, duration: duration) { return DayMath.date(minutes: m, on: d) }
+        }
+        return nil
+    }
+
+    func unschedule(_ task: TodoItem) {
+        attempt {
+            if let e = calendar.linked[task.uuid] { try calendar.delete(e) }
+            forget(task.uuid)
+            withAnimation(.spring) { task.scheduledStart = nil }
+            save(); publish()
+        }
+    }
+
+    func delete(_ task: TodoItem) {
+        attempt {
+            if let e = calendar.linked[task.uuid] { try calendar.delete(e) }
+            forget(task.uuid)
+            withAnimation(.spring) { context.delete(task) }
+            save(); Haptics.warning(); publish()
+        }
+    }
+
+    /// Call after editing a task, so its calendar event matches.
+    func finishEditing(_ task: TodoItem) {
+        task.title = task.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if task.title.isEmpty { task.title = "Untitled" }
+        if let s = task.scheduledStart, let e = calendar.linked[task.uuid],
+           e.title != task.title || e.start != s || Int(e.end.timeIntervalSince(e.start) / 60) != task.durationMinutes { schedule(task, at: s) }
+        save(); publish()
+    }
+
+    func move(_ item: DragItem, to start: Date) {
+        switch item {
+        case .task(let t): schedule(t, at: start)
+        case .event(let e):
+            attempt {
+                try calendar.save(EventDraft(existing: e, title: e.title, start: start, end: start.addingTimeInterval(e.end.timeIntervalSince(e.start)),
+                                             calendarID: e.calendarID, location: e.location, notes: e.notes))
+                Haptics.tap()
+            }
+        }
+    }
+
+    func attempt(_ work: () throws -> Void) {
+        do { try work() } catch { message = error.localizedDescription; Haptics.warning() }
+    }
+
+    private func save() { do { try context.save() } catch { message = "Couldn't save: \(error.localizedDescription)" } }
+
+    // MARK: Blocks on the timeline
+
+    struct Block: Identifiable {
+        enum Kind { case event(EventItem), task(TodoItem) }
+        var id: String
+        var kind: Kind
+        var title: String
+        var start: Date
+        var end: Date
+        var tint: Color
+        var minutes: Range<Int>
+    }
+
+    func blocks(on day: Date) -> [Block] { blocks(on: day, tasks: tasks) }
+
+    func blocks(on day: Date, tasks: [TodoItem]) -> [Block] {
+        func span(_ s: Date, _ e: Date) -> Range<Int> {
+            let a = min(DayMath.minutes(s, on: day), 1425)
+            return a..<max(a + 15, DayMath.minutes(e, on: day))
+        }
+        let known = Set(tasks.filter { $0.scheduledStart != nil }.map(\.uuid))
+        var out: [Block] = calendar.events(on: day).filter { !$0.isAllDay && !($0.taskID.map(known.contains) ?? false) }.map {
+            Block(id: $0.id, kind: .event($0), title: $0.title, start: $0.start, end: $0.end, tint: Color(hex: $0.tint), minutes: span($0.start, $0.end))
+        }
+        for t in tasks {
+            guard let s = t.scheduledStart, let e = t.scheduledEnd, Calendar.current.isDate(s, inSameDayAs: day) else { continue }
+            out.append(Block(id: t.uuid.uuidString, kind: .task(t), title: t.title, start: s, end: e, tint: t.category?.tint ?? Theme.accent, minutes: span(s, e)))
+        }
+        return out.sorted { $0.start < $1.start }
+    }
+
+    // MARK: Keeping task blocks and calendar events the same
+
+    /// Which calendar this device last saw each task's event in. Kept per device on purpose:
+    /// iCloud can deliver a task before Google delivers its event, and that must not look like a deletion.
+    @ObservationIgnored private var seen: [String: String] {
+        get { isDemo ? [:] : UserDefaults.standard.dictionary(forKey: "seenEvents") as? [String: String] ?? [:] }
+        set { if !isDemo { UserDefaults.standard.set(newValue, forKey: "seenEvents") } }
+    }
+    private func forget(_ id: UUID) { seen[id.uuidString] = nil }
+
+    /// Applies moves, renames and deletions made in Google Calendar or another calendar app.
+    private func reconcile() {
+        guard calendar.access == .granted else { return }
+        var known = seen, changed = false
+        for t in tasks {
+            guard let start = t.scheduledStart else { continue }
+            let id = t.uuid.uuidString
+            if let e = calendar.linked[t.uuid] {
+                known[id] = e.calendarID
+                let minutes = max(5, Int(e.end.timeIntervalSince(e.start) / 60))
+                if e.start != start { t.scheduledStart = e.start; changed = true }
+                if minutes != t.durationMinutes, !e.isAllDay { t.durationMinutes = minutes; changed = true }
+                if e.title != t.title { t.title = e.title; changed = true }
+            } else if let cal = known[id], calendar.hasCalendar(cal), calendar.covers(start) {
+                t.scheduledStart = nil
+                known[id] = nil
+                changed = true
+            }
+        }
+        if known != seen { seen = known }
+        if changed { save() }
+    }
+
+    // MARK: Reminders and widgets
+
+    func publish() {
+        outputs?.cancel()
+        outputs = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(250))
+            guard !Task.isCancelled else { return }
+            self?.publishNow()
+        }
+    }
+
+    private func publishNow() {
+        guard !isDemo else { return }
+        let all = tasks, p = preferences, today = Calendar.current.startOfDay(for: Date())
+        let lead = Double(p?.leadMinutes ?? 10) * 60
+        var snap = WidgetSnapshot(), alerts: [ReminderRequest] = []
+        for offset in 0..<7 {
+            let d = DayMath.adding(offset, to: today), progress = Self.progress(all, on: d)
+            snap.progress[DayMath.key(d)] = .init(done: progress.done, total: progress.total)
+            for b in blocks(on: d, tasks: all) where Calendar.current.isDate(b.start, inSameDayAs: d) {
+                var isTask = false, wanted = p?.remindEvents ?? true
+                if case .task(let t) = b.kind { if t.isDone { continue }; isTask = true; wanted = p?.remindTasks ?? true }
+                snap.items.append(.init(id: b.id, title: b.title, start: b.start, end: b.end, tint: b.tint.hexString, isTask: isTask))
+                if wanted {
+                    let when = b.start.formatted(date: .omitted, time: .shortened)
+                    alerts.append(.init(id: "block-" + b.id, title: b.title, body: lead > 0 ? "Starts at \(when)" : "Starting now", date: b.start.addingTimeInterval(-lead)))
+                }
+            }
+        }
+        if p?.remindTasks ?? true {
+            for t in all where !t.isDone && t.scheduledStart == nil {
+                guard let due = t.dueDate else { continue }
+                let at = t.dueHasTime ? due : DayMath.date(minutes: 9 * 60, on: due)
+                alerts.append(.init(id: "due-" + t.uuid.uuidString, title: t.title, body: t.dueHasTime ? "Due now" : "Due today", date: at))
+            }
+        }
+        let records = (try? context.fetch(FetchDescriptor<DayRecord>())) ?? []
+        snap.streak = Self.streak(records)
+        reminders.replace(with: alerts)
+        if snap != lastSnapshot { lastSnapshot = snap; snap.save(); WidgetCenter.shared.reloadAllTimelines() }
+    }
+
+    static func streak(_ records: [DayRecord]) -> Int {
+        DayMath.streak(activeDays: Set(records.filter { $0.completed > 0 }.map(\.dayKey)), today: Date())
+    }
+}

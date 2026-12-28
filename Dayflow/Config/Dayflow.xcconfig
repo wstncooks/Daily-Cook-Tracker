@@ -1,0 +1,6 @@
+// The one place that names your app. It must be unique across the App Store.
+// The iCloud container, App Group and widget identifiers are all built from it.
+DAYFLOW_BUNDLE_ID = com.wstncooks.dayflow
+
+// Optional: put your 10-character Apple Team ID here so it survives running xcodegen again.
+DEVELOPMENT_TEAM =

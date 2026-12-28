@@ -1,0 +1,68 @@
+name: Dayflow
+on:
+  push:
+    paths: ["Dayflow/**", ".github/workflows/dayflow.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: {group: "dayflow-${{ github.ref }}", cancel-in-progress: true}
+defaults: {run: {working-directory: Dayflow, shell: bash}}
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: macos-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: macOS, destination: "generic/platform=macOS"}
+          - {name: iOS, destination: "generic/platform=iOS Simulator"}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate project
+        run: |
+          brew install xcodegen >/dev/null 2>&1
+          xcodegen --version; xcodebuild -version; xcodegen generate
+      - name: Build Debug and Release
+        run: |
+          set -o pipefail
+          for c in Debug Release; do
+            xcodebuild build -project Dayflow.xcodeproj -scheme Dayflow -configuration $c -destination '${{ matrix.destination }}' -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a build.log | grep -E '(error|warning):|\*\* ' | sort -u || { tail -40 build.log; exit 1; }
+          done
+      - name: Unit tests
+        if: matrix.name == 'macOS'
+        run: |
+          set -o pipefail
+          xcodebuild test -project Dayflow.xcodeproj -scheme Dayflow -destination 'platform=macOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a build.log | grep -E 'error:|Test Case.*(passed|failed)|Executed|\*\* '
+      - name: iPhone screenshots
+        if: matrix.name == 'iOS'
+        run: |
+          mkdir -p shots
+          id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k,v in sorted(d.items()) if 'iOS' in k for x in v if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'Max' not in x['name']][-1])")
+          xcrun simctl bootstatus "$id" -b >/dev/null
+          xcrun simctl install "$id" build/Build/Products/Debug-iphonesimulator/Dayflow.app
+          app=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' build/Build/Products/Debug-iphonesimulator/Dayflow.app/Info.plist)
+          shot() { xcrun simctl launch --terminate-running-process "$id" "$app" -demo -screen "$1" -look "$2"; sleep 6; xcrun simctl io "$id" screenshot "shots/iphone-$1-$2.png"; }
+          shot today dark
+          for s in week month inbox add task settings complete; do shot $s dark; done
+          shot today light
+      - name: Mac screenshots
+        if: matrix.name == 'macOS'
+        continue-on-error: true
+        run: |
+          mkdir -p shots
+          for s in today week month; do
+            build/Build/Products/Debug/Dayflow.app/Contents/MacOS/Dayflow -demo -screen $s >> shots/mac.log 2>&1 & p=$!
+            sleep 6; screencapture -x "shots/mac-$s.png"; kill $p; wait $p || true
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.name }}
+          path: |
+            Dayflow/build.log
+            Dayflow/shots
+            Dayflow/Dayflow.xcodeproj
+            Dayflow/App/Resources/Info.plist
+            Dayflow/Widgets/Info.plist
