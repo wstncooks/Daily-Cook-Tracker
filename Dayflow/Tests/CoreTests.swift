@@ -62,6 +62,7 @@ final class CoreTests: XCTestCase {
         let plan = DayLayout.plan([60, 30, 120, 30], busy: [600..<660], within: 545..<780)
         XCTAssertEqual(plan, [660, 555, nil, 735])
         XCTAssertEqual(DayLayout.plan([30], busy: [], within: 770..<780), [nil])
+        XCTAssertEqual(DayLayout.plan([15], busy: [600..<660], within: 585..<780), [660])
     }
 
     func testScoreboard() {
