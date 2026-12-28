@@ -7,15 +7,16 @@ struct TaskEditor: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @State private var newStep = ""
+    @State private var notesBefore: String?
     @State private var confirmDelete = false
     @FocusState private var addingStep: Bool
 
     var body: some View {
-        EditorFrame(title: "Task", saveLabel: "Done", save: { planner.finishEditing(task); dismiss() }, cancel: nil) {
+        EditorFrame(title: "Task", saveLabel: "Done", save: { planner.finishEditing(task, notesBefore: notesBefore); dismiss() }, cancel: nil) {
             Section {
                 TextField("Title", text: $task.title, axis: .vertical).font(.title3.weight(.semibold))
-                TextField("Notes", text: $task.notes, axis: .vertical).lineLimit(2...6)
             }
+            Section("Notes") { TextField("Add a note", text: $task.notes, axis: .vertical).lineLimit(2...12) }
             Section("Steps") {
                 ForEach(task.steps) { step in StepRow(step: step) { context.delete(step) } }
                 TextField("Add a step", text: $newStep).focused($addingStep).onSubmit(addStep)
@@ -57,7 +58,8 @@ struct TaskEditor: View {
                     }
             }
         }
-        .onDisappear { if !task.isDeleted, task.modelContext != nil { planner.finishEditing(task) } }
+        .onAppear { if notesBefore == nil { notesBefore = task.notes } }
+        .onDisappear { if !task.isDeleted, task.modelContext != nil { planner.finishEditing(task, notesBefore: notesBefore) } }
     }
 
     private var lengths: [Int] { Array(Set([15, 30, 45, 60, 90, 120, 180, 240, task.durationMinutes])).sorted() }
@@ -71,6 +73,39 @@ struct TaskEditor: View {
         addingStep = true
     }
     private func remove() { dismiss(); planner.delete(task) }
+}
+
+/// Just the note, ready to type.
+struct NoteEditor: View {
+    @Bindable var task: TodoItem
+    @Environment(Planner.self) private var planner
+    @Environment(\.dismiss) private var dismiss
+    @State private var before: String?
+    @FocusState private var focused: Bool
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(task.title).font(.headline).lineLimit(1)
+                Spacer()
+                Button("Done") { dismiss() }.buttonStyle(.solid).accessibilityIdentifier("note-done")
+                    #if os(macOS)
+                    .keyboardShortcut(.cancelAction)
+                    #endif
+            }
+            TextEditor(text: $task.notes).font(.body).scrollContentBackground(.hidden).focused($focused).padding(.horizontal, -5)
+                .overlay(alignment: .topLeading) { if task.notes.isEmpty { Text("Write a note").foregroundStyle(.tertiary).padding(.top, 8).allowsHitTesting(false).accessibilityHidden(true) } }
+                .accessibilityLabel("Note").accessibilityIdentifier("note-text")
+        }
+        .padding(18)
+        .background(.page)
+        .onAppear { before = task.notes; focused = true }
+        .onDisappear { if !task.isDeleted, task.modelContext != nil { planner.finishEditing(task, notesBefore: before) } }
+        #if os(macOS)
+        .frame(width: 460, height: 320)
+        #else
+        .presentationDetents([.medium, .large])
+        #endif
+    }
 }
 
 private struct StepRow: View {
@@ -156,6 +191,7 @@ struct EditorFrame<Content: View>: View {
         NavigationStack {
             Form { content }
                 .formStyle(.grouped)
+                .tint(Theme.control)
                 .navigationTitle(title)
                 #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)

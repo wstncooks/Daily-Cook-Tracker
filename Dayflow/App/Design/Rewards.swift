@@ -10,7 +10,7 @@ struct Confetti: View {
     @State private var started: Date?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static let colors = ["FF7A59", "FFC15E", "5B8DEF", "4FBF8B", "B58BF0"].map { Color(hex: $0) }
+    private static let colors = [Theme.accent, Theme.accent.opacity(0.7), .gray, .gray.opacity(0.6)]
 
     var body: some View {
         TimelineView(.animation(paused: started == nil)) { time in
@@ -67,7 +67,7 @@ struct CheckButton: View {
             ZStack {
                 Circle().strokeBorder(tint.opacity(isDone ? 0 : 0.7), lineWidth: 2)
                 Circle().fill(tint).scaleEffect(isDone ? 1 : 0.01).opacity(isDone ? 1 : 0)
-                Image(systemName: "checkmark").font(.system(size: size * 0.46, weight: .bold)).foregroundStyle(.white)
+                Image(systemName: "checkmark").font(.system(size: size * 0.46, weight: .bold)).foregroundStyle(Theme.onAccent)
                     .scaleEffect(isDone ? 1 : 0.2).opacity(isDone ? 1 : 0)
             }
             .frame(width: size, height: size)
@@ -94,7 +94,7 @@ struct ProgressRing: View {
                 .rotationEffect(.degrees(-90))
             if total > 0, done == total {
                 Image(systemName: "checkmark").font(.system(size: size * 0.32, weight: .bold)).foregroundStyle(Theme.accent).transition(.scale)
-            } else {
+            } else if size >= 40 {
                 Text("\(done)/\(total)").font(.system(size: size * 0.25, weight: .semibold, design: .rounded)).monospacedDigit().contentTransition(.numericText())
             }
         }
@@ -115,10 +115,10 @@ struct DayCompleteBanner: View {
             Text("Day complete").font(.title2.weight(.bold))
             Text(summary).font(.subheadline).opacity(0.9)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.onAccent)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(20)
-        .background(Theme.solidAccent, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(Theme.accent, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .accessibilityElement(children: .combine)
     }
     private var summary: String {

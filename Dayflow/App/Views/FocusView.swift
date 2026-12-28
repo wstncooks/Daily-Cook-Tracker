@@ -69,6 +69,7 @@ struct FocusView: View {
             .frame(maxWidth: 260, maxHeight: 260)
         }
         Spacer(minLength: 0)
+        if let t = planner.tasks.first(where: { $0.uuid == s.taskID }) { JotField(task: t) }
         WideButton(s.pausedAt == nil ? "Pause" : "Resume") { planner.toggleFocusPause() }
         HStack(spacing: 28) {
             Button("End session") { planner.endFocus() }
@@ -92,14 +93,27 @@ struct FocusView: View {
     }
 }
 
+/// The task's note, open while you work.
+private struct JotField: View {
+    @Bindable var task: TodoItem
+    @Environment(Planner.self) private var planner
+    @State private var before: String?
+    var body: some View {
+        TextField("Jot a note", text: $task.notes, axis: .vertical).textFieldStyle(.plain).font(.subheadline).lineLimit(1...4)
+            .padding(12).background(.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .onAppear { before = task.notes }
+            .onDisappear { if !task.isDeleted, task.modelContext != nil { planner.finishEditing(task, notesBefore: before) } }
+    }
+}
+
 private struct WideButton: View {
     var title: String
     var action: () -> Void
     init(_ title: String, action: @escaping () -> Void) { self.title = title; self.action = action }
     var body: some View {
         Button(action: action) {
-            Text(title).font(.headline).lineLimit(1).foregroundStyle(.white).padding(.horizontal, 16).frame(maxWidth: .infinity).frame(height: 50)
-                .background(Theme.solidAccent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            Text(title).font(.headline).lineLimit(1).foregroundStyle(Theme.onAccent).padding(.horizontal, 16).frame(maxWidth: .infinity).frame(height: 50)
+                .background(Theme.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -117,7 +131,7 @@ struct FocusBar: View {
                     Spacer(minLength: 8)
                     TimelineView(.periodic(from: .now, by: 0.5)) { Text(Self.clock(s.remaining(at: $0.date))).monospacedDigit() }
                 }
-                .font(.subheadline.weight(.semibold)).padding(.horizontal, 20).frame(height: 40)
+                .font(.subheadline.weight(.semibold)).padding(.horizontal, 16).frame(height: 34)
                 .background(Theme.accent.opacity(0.13)).contentShape(Rectangle())
             }
             .buttonStyle(.plain).accessibilityHint("Opens the focus timer")

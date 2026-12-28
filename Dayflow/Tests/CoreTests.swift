@@ -87,6 +87,24 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(f.remaining(at: now.addingTimeInterval(9999)), 0)
     }
 
+    func testReadingAmounts() {
+        for (text, want) in [("12.50", 1250), ("$1,204", 120400), ("7", 700), ("0.1", 10), ("19.999", 2000)] { XCTAssertEqual(Money.cents(text, decimal: "."), want, text) }
+        XCTAssertEqual(Money.cents("12,50", decimal: ","), 1250); XCTAssertEqual(Money.cents("1.204,5", decimal: ","), 120450)
+        for bad in ["", "0", "abc", "1.2.3", "99999999999"] { XCTAssertNil(Money.cents(bad, decimal: "."), bad) }
+        XCTAssertEqual(Money.csv([(now, "Dining", "=Sam \"Fork\"", 1205)], cal), "Date,Category,Note,Amount\n2026-12-28,Dining,\"'=Sam \"\"Fork\"\"\",12.05\n")
+    }
+
+    func testMonthReport() {
+        func on(_ m: Int, _ d: Int, _ cents: Int, _ c: ExpenseCategory = .dining) -> ExpenseFact { ExpenseFact(cents: cents, category: c, date: cal.date(from: DateComponents(year: 2026, month: m, day: d, hour: 12))!) }
+        let all = [on(11, 5, 1000), on(11, 29, 9000), on(12, 1, 2800), on(12, 28, 2800, .bills)]
+        let r = MonthReport(all, budgets: [.dining: 5000, .fun: 5000], month: now, today: now, calendar: cal)
+        XCTAssertEqual(r.total, 5600); XCTAssertEqual(r.previousToDate, 1000); XCTAssertEqual(r.running.count, 28); XCTAssertEqual(r.running.last, 5600)
+        XCTAssertEqual(r.projected, 5600 + 200 * 3); XCTAssertEqual(r.perDayLeft, 4400 / 4)
+        XCTAssertEqual(Set(r.shares.map(\.category)), [.dining, .bills, .fun])
+        let past = MonthReport(all, month: cal.date(byAdding: .month, value: -1, to: now)!, today: now, calendar: cal)
+        XCTAssertEqual(past.total, 10000); XCTAssertNil(past.projected); XCTAssertEqual(past.running.count, 30)
+    }
+
     func testStreak() {
         XCTAssertEqual(DayMath.streak(activeDays: ["2026-12-27", "2026-12-26", "2026-12-24"], today: now, cal), 2)
         XCTAssertEqual(DayMath.streak(activeDays: ["2026-12-28", "2026-12-27"], today: now, cal), 2)
@@ -102,7 +120,7 @@ final class CoreTests: XCTestCase {
 
     func testWidgetSnapshotShowsOnlyToday() {
         let c = Calendar.current, noon = c.date(bySettingHour: 12, minute: 0, second: 0, of: Date())!
-        func item(_ id: String, _ start: Date) -> WidgetSnapshot.Item { .init(id: id, title: id, start: start, end: start.addingTimeInterval(1800), tint: "FF0000", isTask: false) }
+        func item(_ id: String, _ start: Date) -> WidgetSnapshot.Item { .init(id: id, title: id, start: start, end: start.addingTimeInterval(1800), isTask: false) }
         let s = WidgetSnapshot(items: [item("later", noon.addingTimeInterval(3600)), item("past", noon.addingTimeInterval(-7200)), item("tomorrow", DayMath.adding(1, to: noon))])
         XCTAssertEqual(s.upcoming(after: noon).map(\.id), ["later"])
     }

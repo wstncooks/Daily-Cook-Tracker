@@ -12,8 +12,7 @@ struct SettingsForm: View {
 
     var body: some View {
         Section("Appearance") {
-            Picker("Theme", selection: bind(\.appearance, Appearance.dark.rawValue)) { ForEach(Appearance.allCases) { Text($0.rawValue.capitalized).tag($0.rawValue) } }
-                .pickerStyle(.segmented)
+            Segments(options: Appearance.allCases.map(\.rawValue), selection: bind(\.appearance, Appearance.dark.rawValue)) { Appearance(rawValue: $0)?.label ?? $0 }
         }
         Section {
             if planner.calendar.access != .granted { CalendarAccessCard() }
@@ -22,7 +21,7 @@ struct SettingsForm: View {
                     planner.updatePreferences { if on { $0.hiddenSet.remove(c.key) } else { $0.hiddenSet.insert(c.key) } }
                 })) {
                     HStack {
-                        Circle().fill(Color(hex: c.tint)).frame(width: 10, height: 10)
+                        Circle().fill(Theme.shade(c.tint)).frame(width: 10, height: 10)
                         VStack(alignment: .leading) { Text(c.name); Text(c.account).font(.caption).foregroundStyle(.secondary) }
                     }
                 }
@@ -39,6 +38,9 @@ struct SettingsForm: View {
             Text("To add Google Calendar, open System Settings, choose Internet Accounts, add your Google account and turn on Calendars.")
             #endif
         }
+        #if os(iOS)
+        Section("Money") { Button("Log expenses with Back Tap") { planner.panel = .backTap } }
+        #endif
         Section("Reminders") {
             Toggle("Upcoming events", isOn: bind(\.remindEvents, true))
             Toggle("Tasks", isOn: bind(\.remindTasks, true))

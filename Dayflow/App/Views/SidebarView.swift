@@ -34,9 +34,9 @@ struct MiniMonth: View {
             onPick()
         } label: {
             Text("\(cal.component(.day, from: d))").font(.caption.weight(today ? .bold : .medium)).monospacedDigit()
-                .foregroundStyle(today ? .white : .primary)
-                .frame(width: 26, height: 26)
-                .background { if today { Circle().fill(Theme.solidAccent) } }
+                .foregroundStyle(today ? Theme.onAccent : .primary)
+                .frame(width: 24, height: 24)
+                .background { if today { Circle().fill(Theme.accent) } }
                 .frame(maxWidth: .infinity)
                 .background { if selected { Rectangle().fill(.primary.opacity(0.07)) } }
                 .opacity(cal.isDate(d, equalTo: shown, toGranularity: .month) ? 1 : 0.35)
@@ -62,8 +62,13 @@ struct SidebarView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                MiniMonth()
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(spacing: 2) {
+                    link(.calendar, "Calendar", "calendar")
+                    link(.money, "Money", "creditcard")
+                    link(.progress, "Progress", "trophy")
+                }
+                MiniMonth { planner.section = .calendar }
                 progress
                 CalendarAccessCard()
                 ForEach(accounts, id: \.self) { account in
@@ -73,10 +78,30 @@ struct SidebarView: View {
                     }
                 }
             }
-            .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 24)
+            .padding(.horizontal, 12).padding(.top, 2).padding(.bottom, 12)
         }
         .scrollIndicators(.never)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            HStack(spacing: 4) {
+                LookButton()
+                Spacer()
+                SettingsLink { Label("Settings", systemImage: "gearshape") }
+            }
+            .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(.secondary)
+            .padding(.horizontal, 14).padding(.vertical, 9).background(.sidebar)
+        }
         .background(.sidebar)
+    }
+
+    private func link(_ s: AppSection, _ title: String, _ symbol: String) -> some View {
+        let on = planner.section == s || (s == .calendar && planner.section == .tasks)
+        return Button { planner.section = s } label: {
+            HStack(spacing: 8) { Image(systemName: symbol).frame(width: 18); Text(title); Spacer(minLength: 0) }
+                .font(.subheadline.weight(on ? .semibold : .medium)).foregroundStyle(on ? .primary : .secondary)
+                .padding(.horizontal, 8).frame(height: 28)
+                .background(.primary.opacity(on ? 0.09 : 0), in: RoundedRectangle(cornerRadius: 7, style: .continuous)).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
     }
 
     private var accounts: [String] {
@@ -87,10 +112,10 @@ struct SidebarView: View {
 
     private var progress: some View {
         let p = Planner.progress(tasks, on: Date()), s = planner.score
-        return VStack(alignment: .leading, spacing: 16) {
-            Button { planner.panel = .progress } label: {
+        return VStack(alignment: .leading, spacing: 12) {
+            Button { planner.section = .progress } label: {
                 HStack(spacing: 12) {
-                    LevelRing(size: 44)
+                    LevelRing(size: 38)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(p.total > 0 && p.done == p.total ? "Day complete" : s.title).font(.subheadline.weight(.semibold))
                         HStack(spacing: 8) {
@@ -115,14 +140,14 @@ struct SidebarView: View {
             planner.updatePreferences { if hidden { $0.hiddenSet.remove(c.key) } else { $0.hiddenSet.insert(c.key) } }
         } label: {
             HStack(spacing: 10) {
-                RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Color(hex: c.tint).opacity(hidden ? 0 : 1))
-                    .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(Color(hex: c.tint), lineWidth: 1.5))
-                    .overlay { if !hidden { Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)).foregroundStyle(.white) } }
+                RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Theme.shade(c.tint).opacity(hidden ? 0 : 1))
+                    .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(Theme.shade(c.tint), lineWidth: 1.5))
+                    .overlay { if !hidden { Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.onAccent) } }
                     .frame(width: 16, height: 16)
                 Text(c.name).font(.subheadline).lineLimit(1).foregroundStyle(hidden ? .secondary : .primary)
                 Spacer(minLength: 0)
             }
-            .frame(height: 28).contentShape(Rectangle())
+            .frame(height: 24).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(c.name).accessibilityValue(hidden ? "Hidden" : "Shown")

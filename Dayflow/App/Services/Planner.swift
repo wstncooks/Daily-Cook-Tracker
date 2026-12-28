@@ -17,6 +17,9 @@ enum PlanMode: String, CaseIterable, Identifiable {
     }
 }
 
+/// The main areas. On the Mac, tasks sit beside the calendar.
+enum AppSection: Hashable { case calendar, tasks, money, progress }
+
 enum DragItem { case task(TodoItem), event(EventItem) }
 
 /// A quick-add or edit panel.
@@ -24,16 +27,24 @@ enum Panel: Identifiable {
     case quickAdd(Date?)
     case task(TodoItem)
     case event(EventDraft)
+    case note(TodoItem)
     case focus(TodoItem?)
-    case progress
+    case expense(Expense?)
+    case budgets
+    case bills
+    case backTap
     case settings
     var id: String {
         switch self {
         case .quickAdd: "add"
         case .task(let t): "task-\(t.uuid)"
         case .event(let d): "event-\(d.id)"
+        case .note(let t): "note-\(t.uuid)"
         case .focus: "focus"
-        case .progress: "progress"
+        case .expense(let e): "expense-\(e?.uuid.uuidString ?? "new")"
+        case .budgets: "budgets"
+        case .bills: "bills"
+        case .backTap: "backTap"
         case .settings: "settings"
         }
     }
@@ -45,10 +56,11 @@ final class Planner {
     let container: ModelContainer
     let calendar: CalendarStore
     #if os(macOS)
-    var mode = PlanMode.week
+    var mode = PlanMode.week { didSet { section = .calendar } }
     #else
-    var mode = PlanMode.day
+    var mode = PlanMode.day { didSet { section = .calendar } }
     #endif
+    var section = AppSection.calendar
     /// Times suggested by `suggestPlan`, shown on the calendar but not saved.
     var proposal: [Proposed] = []
     var day = Calendar.current.startOfDay(for: Date()) { didSet { calendar.show(day) } }
@@ -77,7 +89,7 @@ final class Planner {
         self.calendar = calendar
         self.isDemo = isDemo
         applyPreferences()
-        calendar.onChange = { [weak self] in self?.reconcile(); self?.updateScore(); self?.checkFocus(); self?.publish() }
+        calendar.onChange = { [weak self] in self?.reconcile(); self?.updateScore(); self?.checkFocus(); self?.postBills(); self?.publish() }
         calendar.reload()
         if !isDemo { reminders.activate() }
         // Changes that arrive from the other device through iCloud.
@@ -88,6 +100,7 @@ final class Planner {
         updateScore()
         if !isDemo, let data = UserDefaults.standard.data(forKey: "focus") { focus = try? JSONDecoder().decode(FocusSession.self, from: data) }
         checkFocus()
+        Ledger.postBills(in: context)
         publish()
     }
 
@@ -148,6 +161,33 @@ final class Planner {
         for w in wins where w.sourceID == id && w.kindRaw == WinFact.Kind.task.rawValue { context.delete(w) }
         save()
         updateScore()
+    }
+
+    // MARK: Money
+
+    private func postBills() { Ledger.postBills(in: context) }
+
+    func saveExpense(_ old: Expense?, cents: Int, category: ExpenseCategory, note: String, date: Date, monthly: Bool) {
+        withAnimation(.snappy) {
+            if let old {
+                old.cents = cents; old.category = category; old.note = note; old.date = date
+            } else {
+                let e = Expense(cents: cents, category: category, note: note, date: date)
+                if monthly {
+                    // This expense is the first month's payment.
+                    let b = Bill(name: note, cents: cents, category: category, day: Calendar.current.component(.day, from: date), lastMonth: Money.monthKey(date))
+                    context.insert(b)
+                    e.billKey = b.uuid.uuidString + b.lastMonth
+                }
+                context.insert(e)
+            }
+        }
+        save(); Haptics.check(); postBills()
+    }
+
+    func deleteExpense(_ e: Expense) {
+        withAnimation(.snappy) { context.delete(e) }
+        save(); Haptics.warning()
     }
 
     // MARK: Focus
@@ -241,12 +281,13 @@ final class Planner {
             guard from < hours.upperBound else { continue }
             let starts = DayLayout.plan(queue.map(\.durationMinutes), busy: blocks(on: d).map(\.minutes), within: from..<hours.upperBound)
             let found = zip(queue, starts).compactMap { t, m in
-                m.map { Proposed(id: t.uuid, title: t.title, tint: t.category?.tint ?? Theme.accent, start: DayMath.date(minutes: $0, on: d), minutes: t.durationMinutes) }
+                m.map { Proposed(id: t.uuid, title: t.title, tint: Theme.accent, start: DayMath.date(minutes: $0, on: d), minutes: t.durationMinutes) }
             }
             guard !found.isEmpty else { continue }
             Haptics.tap()
             withAnimation(.snappy) {
                 proposal = found
+                section = .calendar
                 if mode == .month { mode = .day }
                 if !visibleDays.contains(d) || mode == .day { day = d }
             }
@@ -313,7 +354,7 @@ final class Planner {
 
     /// Returns the task, or nil when an event was made instead.
     @discardableResult
-    func add(_ entry: QuickEntry, on fallback: Date?) -> TodoItem? {
+    func add(_ entry: QuickEntry, on fallback: Date?, note: String = "") -> TodoItem? {
         let minutes = entry.duration ?? (entry.kind == .event ? 60 : 30)
         if entry.kind == .event {
             let base = entry.day ?? fallback ?? Date()
@@ -326,10 +367,12 @@ final class Planner {
                 draft = EventDraft(start: start, end: start, isAllDay: true)
             }
             draft.title = entry.title
+            draft.notes = note
             attempt { try calendar.save(draft); Haptics.success(); if !Calendar.current.isDate(draft.start, inSameDayAs: day) { message = "Added to \(draft.start.formatted(.dateTime.weekday(.wide).month().day()))" } }
             return nil
         }
         let t = TodoItem(title: entry.title)
+        t.notes = note
         t.priorityRaw = entry.priority
         t.category = entry.category.flatMap { TaskCategory(rawValue: $0) }
         t.durationMinutes = minutes
@@ -358,10 +401,10 @@ final class Planner {
     }
 
     /// Puts the task on the calendar as a real event, or moves the one it has.
-    func schedule(_ task: TodoItem, at start: Date) {
+    func schedule(_ task: TodoItem, at start: Date, notes: String? = nil) {
         var draft = EventDraft(existing: calendar.linked[task.uuid], start: start, end: start.addingTimeInterval(Double(task.durationMinutes) * 60))
         draft.title = task.title
-        draft.notes = draft.existing?.notes ?? task.notes
+        draft.notes = notes ?? draft.existing?.notes ?? task.notes
         draft.location = draft.existing?.location ?? ""
         draft.calendarID = draft.existing?.calendarID
         attempt {
@@ -408,11 +451,13 @@ final class Planner {
     }
 
     /// Call after editing a task, so its calendar event matches.
-    func finishEditing(_ task: TodoItem) {
+    /// Notes are only sent when they changed here, so text added in Google Calendar isn't lost by opening a task.
+    func finishEditing(_ task: TodoItem, notesBefore: String? = nil) {
+        let newNotes = notesBefore.map { $0 != task.notes } ?? false ? task.notes : nil
         task.title = task.title.trimmingCharacters(in: .whitespacesAndNewlines)
         if task.title.isEmpty { task.title = "Untitled" }
         if let s = task.scheduledStart, let e = calendar.linked[task.uuid],
-           e.title != task.title || e.start != s || Int(e.end.timeIntervalSince(e.start) / 60) != task.durationMinutes { schedule(task, at: s) }
+           e.title != task.title || e.start != s || Int(e.end.timeIntervalSince(e.start) / 60) != task.durationMinutes || (newNotes.map { $0 != e.notes } ?? false) { schedule(task, at: s, notes: newNotes) }
         save(); publish()
     }
 
@@ -456,11 +501,11 @@ final class Planner {
         }
         let known = Set(tasks.filter { $0.scheduledStart != nil }.map(\.uuid))
         var out: [Block] = calendar.events(on: day).filter { !$0.isAllDay && !($0.taskID.map(known.contains) ?? false) }.map {
-            Block(id: $0.id, kind: .event($0), title: $0.title, start: $0.start, end: $0.end, tint: Color(hex: $0.tint), minutes: span($0.start, $0.end))
+            Block(id: $0.id, kind: .event($0), title: $0.title, start: $0.start, end: $0.end, tint: Theme.shade($0.tint), minutes: span($0.start, $0.end))
         }
         for t in tasks {
             guard let s = t.scheduledStart, let e = t.scheduledEnd, Calendar.current.isDate(s, inSameDayAs: day) else { continue }
-            out.append(Block(id: t.uuid.uuidString, kind: .task(t), title: t.title, start: s, end: e, tint: t.category?.tint ?? Theme.accent, minutes: span(s, e)))
+            out.append(Block(id: t.uuid.uuidString, kind: .task(t), title: t.title, start: s, end: e, tint: Theme.accent, minutes: span(s, e)))
         }
         return out.sorted { $0.start < $1.start }
     }
@@ -520,7 +565,7 @@ final class Planner {
             for b in blocks(on: d, tasks: all) where Calendar.current.isDate(b.start, inSameDayAs: d) {
                 var isTask = false, wanted = p?.remindEvents ?? true
                 if case .task(let t) = b.kind { if t.isDone { continue }; isTask = true; wanted = p?.remindTasks ?? true }
-                snap.items.append(.init(id: b.id, title: b.title, start: b.start, end: b.end, tint: b.tint.hexString, isTask: isTask))
+                snap.items.append(.init(id: b.id, title: b.title, start: b.start, end: b.end, isTask: isTask))
                 if wanted {
                     let when = b.start.formatted(date: .omitted, time: .shortened)
                     alerts.append(.init(id: "block-" + b.id, title: b.title, body: lead > 0 ? "Starts at \(when)" : "Starting now", date: b.start.addingTimeInterval(-lead)))

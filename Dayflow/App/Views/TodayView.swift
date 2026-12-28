@@ -17,7 +17,7 @@ struct TodayView: View {
             header(done: done, total: mine.count, isToday: isToday)
             ScrollViewReader { proxy in
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 20) {
+                    VStack(alignment: .leading, spacing: 10) {
                         CalendarAccessCard()
                         if isToday, done > 0, done == mine.count {
                             DayCompleteBanner(done: done, streak: planner.score.streak, points: planner.score.pointsToday, focusMinutes: mine.filter { $0.scheduledStart != nil }.reduce(0) { $0 + $1.durationMinutes })
@@ -34,11 +34,9 @@ struct TodayView: View {
                             HourLabels(hours: hours)
                             TimelineCanvas(day: day, hours: hours, tasks: tasks)
                         }
-                        .padding(.top, 8)
+                        .padding(.top, 6)
                     }
-                    .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 96)
-                    .frame(maxWidth: 760)
-                    .frame(maxWidth: .infinity)
+                    .padding(.leading, 10).padding(.trailing, 12).padding(.top, 6).padding(.bottom, 80)
                 }
                 .refreshable { planner.calendar.refresh() }
                 .onAppear { scroll(proxy) }
@@ -59,26 +57,22 @@ struct TodayView: View {
         if h >= hours.lowerBound + 4, hours.contains(h) { DispatchQueue.main.async { proxy.scrollTo(h - 1, anchor: .top) } }
     }
 
+    /// The day at a glance, on one line.
     private func header(done: Int, total: Int, isToday: Bool) -> some View {
-        let streak = planner.score.streak
-        return HStack(spacing: 16) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(isToday ? "Today" : planner.day.formatted(.dateTime.weekday(.wide))).font(.largeTitle.weight(.bold))
-                HStack(spacing: 10) {
-                    Text(planner.day.formatted(isToday ? .dateTime.weekday(.wide).month().day() : .dateTime.month().day().year())).foregroundStyle(.secondary)
-                    Text("Level \(planner.score.level)").foregroundStyle(.secondary)
-                    if streak > 0 {
-                        Label("\(streak)", systemImage: "flame.fill").foregroundStyle(Theme.accent).monospacedDigit()
-                            .contentTransition(.numericText()).accessibilityLabel("\(streak)-day streak")
-                    }
-                }
-                .font(.subheadline.weight(.medium))
+        let s = planner.score
+        return HStack(spacing: 10) {
+            ProgressRing(done: done, total: total, size: 24)
+            Text(isToday ? "\(done) of \(total) done" : "\(planner.day.formatted(.dateTime.weekday(.wide))), \(done) of \(total) done").foregroundStyle(Color.primary).fontWeight(.semibold)
+            Spacer(minLength: 4)
+            Text("Level \(s.level)")
+            Text("\(s.pointsToday) pts")
+            if s.streak > 0 {
+                Label("\(s.streak)", systemImage: "flame.fill").labelStyle(.titleAndIcon).foregroundStyle(Color.primary).accessibilityLabel("\(s.streak)-day streak")
             }
-            Spacer()
-            ProgressRing(done: done, total: total)
         }
-        .padding(.horizontal, 20).padding(.vertical, 10)
-        .frame(maxWidth: 760)
+        .font(.footnote.weight(.medium)).monospacedDigit().foregroundStyle(.secondary).lineLimit(1).contentTransition(.numericText())
+        .padding(.horizontal, 16).padding(.vertical, 7)
+        .overlay(alignment: .bottom) { Rectangle().fill(.hairline).frame(height: 1) }
     }
 }
 
@@ -104,7 +98,7 @@ struct AllDayRow: View {
         if !events.isEmpty {
             SideScroll {
                 HStack { ForEach(events) { e in
-                    Button { planner.panel = .event(EventDraft(e)) } label: { Chip(text: e.title, symbol: "sun.max.fill", tint: Color(hex: e.tint)) }.buttonStyle(.plain)
+                    Button { planner.panel = .event(EventDraft(e)) } label: { Chip(text: e.title, symbol: "sun.max.fill") }.buttonStyle(.plain)
                 } }
             }
         }
@@ -126,10 +120,10 @@ struct CalendarAccessCard: View {
                         Task { await planner.calendar.requestAccess(); _ = await planner.reminders.requestAccess(); planner.publish() }
                     }
                 }
-                .buttonStyle(.borderedProminent).tint(Theme.accent)
+                .buttonStyle(.solid)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(20).glassCard()
+            .padding(16).glassCard(14)
         }
     }
 }

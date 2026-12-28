@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 /// The bar above the calendar: where you are, how much you see, and a suggested plan.
@@ -15,7 +16,7 @@ struct PlanBar: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) { bar(.full); bar(.menu); bar(.small) }
-            .padding(.horizontal, 14).padding(.vertical, 10)
+            .padding(.horizontal, 12).padding(.vertical, 6)
     }
     private func bar(_ size: Size) -> some View {
         HStack(spacing: 8) {
@@ -26,12 +27,13 @@ struct PlanBar: View {
             icon("chevron.right", "Later") { step(1) }
             Text(title).font(.title3.weight(.semibold)).lineLimit(1).fixedSize()
             Spacer(minLength: 8)
+            Button { planner.panel = .quickAdd(nil) } label: { Image(systemName: "plus") }.buttonStyle(.solid).accessibilityLabel("Add").help("Add (⌘K)")
             if size == .small { icon("sparkles", "Plan my day") { planner.suggestPlan() } } else { planButton }
             if size == .full { modePicker.frame(width: 260) } else { modeMenu }
         }
     }
     private var modePicker: some View {
-        Picker("View", selection: mode) { ForEach(PlanMode.allCases) { Text($0.rawValue).tag($0) } }.pickerStyle(.segmented).labelsHidden()
+        Segments(options: PlanMode.allCases, selection: mode) { $0.rawValue }
     }
     private var planButton: some View {
         Button { planner.suggestPlan() } label: { Label("Plan my day", systemImage: "sparkles").font(.subheadline.weight(.semibold)).lineLimit(1).fixedSize() }
@@ -45,7 +47,7 @@ struct PlanBar: View {
             HStack(spacing: 4) {
                 Button { withAnimation(.snappy) { showsMonth.toggle() } } label: {
                     HStack(spacing: 6) {
-                        Text(title).font(.title2.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(title).font(.title3.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
                         if planner.mode != .month {
                             Image(systemName: "chevron.down").font(.caption.weight(.bold)).foregroundStyle(.secondary).rotationEffect(.degrees(showsMonth ? 180 : 0))
                         }
@@ -60,14 +62,13 @@ struct PlanBar: View {
                 icon("sparkles", "Plan my day") { planner.suggestPlan() }.accessibilityIdentifier("plan-day")
                 modeMenu
             }
-            .padding(.leading, 20).padding(.trailing, 10)
+            .padding(.leading, 16).padding(.trailing, 6)
             if showsMonth, planner.mode != .month {
                 MiniMonth { withAnimation(.snappy) { showsMonth = false } }
                     .padding(.horizontal, 20).padding(.bottom, 12)
                     .transition(.opacity.combined(with: .move(edge: .top)))
             } else if planner.mode == .day { WeekStrip() }
         }
-        .padding(.top, 4)
         .overlay(alignment: .bottom) { Rectangle().fill(.hairline).frame(height: 1) }
         .clipped()
     }
@@ -81,6 +82,7 @@ struct PlanBar: View {
             Picker("View", selection: mode) { ForEach(PlanMode.allCases) { Label($0.rawValue, systemImage: $0.symbol).tag($0) } }.pickerStyle(.inline)
             #if os(iOS)
             Divider()
+            LookButton()
             Button("Settings", systemImage: "gearshape") { planner.panel = .settings }
             #endif
         } label: {
@@ -104,6 +106,9 @@ struct PlanBar: View {
     }
     private var title: String {
         let days = planner.visibleDays, a = days.first ?? planner.day, b = days.last ?? planner.day
+        #if os(macOS)
+        if planner.mode == .day { return a.formatted(.dateTime.weekday(.abbreviated).month().day()) }
+        #endif
         guard planner.mode != .month, !Calendar.current.isDate(a, equalTo: b, toGranularity: .month) else {
             #if os(iOS)
             return planner.day.formatted(.dateTime.month(.abbreviated).year())
@@ -116,7 +121,7 @@ struct PlanBar: View {
     private func step(_ n: Int) { withAnimation(.snappy) { planner.step(n) } }
     private func icon(_ name: String, _ label: String, _ action: @escaping () -> Void) -> some View {
         #if os(iOS)
-        let size = CGSize(width: 38, height: 44)
+        let size = CGSize(width: 38, height: 40)
         #else
         let size = CGSize(width: 28, height: 28)
         #endif
@@ -128,18 +133,20 @@ struct PlanBar: View {
 #if os(iOS)
 /// The week around the chosen day. Swipe it to change weeks.
 struct WeekStrip: View {
+    @Query private var tasks: [TodoItem]
     @Environment(Planner.self) private var planner
     var body: some View {
         HStack(spacing: 0) {
             ForEach(DayMath.week(containing: planner.day), id: \.self) { d in
                 let selected = Calendar.current.isDate(d, inSameDayAs: planner.day), today = Calendar.current.isDateInToday(d)
                 Button { Haptics.tap(); withAnimation(.snappy) { planner.day = d } } label: {
-                    VStack(spacing: 4) {
+                    VStack(spacing: 2) {
                         Text(d.formatted(.dateTime.weekday(.narrow))).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
                         Text(d.formatted(.dateTime.day())).font(.callout.weight(.semibold)).monospacedDigit()
-                            .foregroundStyle(selected ? .white : today ? Theme.accent : .primary)
-                            .frame(width: 34, height: 34)
-                            .background { if selected { Circle().fill(Theme.solidAccent) } }
+                            .foregroundStyle(selected ? Theme.onAccent : today ? Theme.accent : .primary)
+                            .frame(width: 30, height: 30)
+                            .background { if selected { Circle().fill(Theme.accent) } }
+                        Dots(day: d, tasks: tasks)
                     }
                     .frame(maxWidth: .infinity).contentShape(Rectangle())
                 }
@@ -147,7 +154,7 @@ struct WeekStrip: View {
                 .accessibilityLabel(d.formatted(date: .complete, time: .omitted)).accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
-        .padding(.horizontal, 12).padding(.bottom, 10)
+        .padding(.horizontal, 8).padding(.bottom, 6)
         .pageSwipe { n in planner.day = DayMath.adding(7 * n, to: planner.day) }
     }
 }
@@ -179,10 +186,10 @@ struct ProposalBar: View {
             }
             Spacer(minLength: 0)
             Button("Discard") { withAnimation(.snappy) { planner.proposal = [] } }.buttonStyle(.plain).foregroundStyle(.secondary).padding(.horizontal, 8).frame(minHeight: 34).fixedSize()
-            Button("Add to calendar") { planner.acceptPlan() }.fixedSize().buttonStyle(.borderedProminent).tint(Theme.solidAccent).accessibilityIdentifier("accept-plan")
+            Button("Add to calendar") { planner.acceptPlan() }.fixedSize().buttonStyle(.solid).accessibilityIdentifier("accept-plan")
         }
         .lineLimit(1)
-        .padding(.horizontal, 20).padding(.vertical, 12)
+        .padding(.horizontal, 14).padding(.vertical, 8)
         .background(.regularMaterial)
         .overlay(alignment: .top) { Rectangle().fill(.hairline).frame(height: 1) }
     }

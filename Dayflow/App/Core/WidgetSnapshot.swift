@@ -7,7 +7,6 @@ struct WidgetSnapshot: Codable, Equatable {
         var title: String
         var start: Date
         var end: Date
-        var tint: String
         var isTask: Bool
     }
     struct Progress: Codable, Equatable { var done: Int; var total: Int }

@@ -42,6 +42,7 @@ enum Demo {
         _ = task("Buy shipping labels", .errands, .high, due: 0, done: all)
         _ = task("Water the plants", .home, due: 0, done: true)
         let trip = task("Plan spring trip", .personal, .medium, due: 3, minutes: 60)
+        trip.notes = "Sam prefers the lake. Check the cabin deposit before booking."
         for (i, s) in ["Pick dates", "Compare flights", "Book the cabin"].enumerated() {
             let step = Subtask(title: s, order: i); step.isDone = i == 0; context.insert(step); step.parent = trip
         }
@@ -54,6 +55,19 @@ enum Demo {
         let prefs = AppPreferences()
         if UserDefaults.standard.string(forKey: "look") == "light" { prefs.appearance = Appearance.light.rawValue }
         context.insert(prefs)
+        // Two months of spending, up to today.
+        let daily: [(ExpenseCategory, Int, String)] = [(.groceries, 5420, "Weekly shop"), (.dining, 1480, "Lunch"), (.transport, 3800, "Gas"), (.business, 2650, "Shipping labels"),
+                                                       (.fun, 2400, "Movie night"), (.shopping, 4599, ""), (.dining, 3275, "Dinner with Sam"), (.health, 1850, "Pharmacy"), (.home, 6120, "Paint")]
+        if let month = Calendar.current.dateInterval(of: .month, for: today)?.start, let before = Calendar.current.date(byAdding: .month, value: -1, to: month) {
+            var d = before, i = 0
+            while d <= today {
+                let e = daily[i % daily.count]
+                context.insert(Expense(cents: e.1 + i * 37 % 900, category: e.0, note: e.2, date: DayMath.date(minutes: 780, on: d)))
+                i += 1; d = DayMath.adding(i % 3 == 0 ? 1 : 2, to: d)
+            }
+            context.insert(Bill(name: "Internet", cents: 6500, category: .bills, day: 1, lastMonth: Money.monthKey(DayMath.adding(-3, to: before))))
+        }
+        for (c, n) in [(ExpenseCategory.groceries, 40000), (.dining, 12000), (.transport, 15000), (.bills, 10000), (.fun, 8000)] { context.insert(Budget(category: c, cents: n)) }
         try? context.save()
         let p = Planner(container: container, calendar: CalendarStore(demo: events), isDemo: true)
         switch screen {
@@ -63,12 +77,14 @@ enum Demo {
         case "month": p.mode = .month
         case "plan": p.mode = .day; p.suggestPlan()
         case "add": p.panel = .quickAdd(nil)
+        case "note": p.panel = .note(trip)
         case "task": p.panel = .task(trip)
         case "focus": p.showDemoFocus(FocusSession(taskID: trip.uuid, title: trip.title, minutes: 25, started: Date().addingTimeInterval(-620)))
         case "progress":
-            #if os(macOS)
-            p.panel = .progress
-            #endif
+            p.section = .progress
+        case "money": p.section = .money
+        case "expense": p.section = .money; p.panel = .expense(nil)
+        case "inbox": p.section = .tasks
         case "settings": p.panel = .settings
         default: break
         }
@@ -80,7 +96,7 @@ enum Demo {
 enum SchemaSetup {
     static func runIfAsked() {
         guard ProcessInfo.processInfo.arguments.contains("-initCloudKitSchema"), let id = Bundle.main.bundleIdentifier,
-              let model = NSManagedObjectModel.makeManagedObjectModel(for: [TodoItem.self, Subtask.self, Win.self, AppPreferences.self]) else { return }
+              let model = NSManagedObjectModel.makeManagedObjectModel(for: [TodoItem.self, Subtask.self, Win.self, AppPreferences.self, Expense.self, Budget.self, Bill.self]) else { return }
         let store = NSPersistentStoreDescription(url: FileManager.default.temporaryDirectory.appendingPathComponent("schema.sqlite"))
         store.cloudKitContainerOptions = NSPersistentCloudKitContainerOptions(containerIdentifier: "iCloud." + id)
         store.shouldAddStoreAsynchronously = false

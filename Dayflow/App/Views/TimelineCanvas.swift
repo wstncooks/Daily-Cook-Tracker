@@ -90,12 +90,12 @@ struct TimelineCanvas: View {
             ForEach(DayLayout.gaps(busy: blocks.map(\.minutes) + suggested.map { span($0) }, within: window, atLeast: 30), id: \.lowerBound) { gap in
                 Button { planner.panel = .quickAdd(date(at: gap.lowerBound)) } label: {
                     Label("\(DayMath.durationLabel(gap.count)) open", systemImage: "plus")
-                        .font(.caption.weight(.medium)).foregroundStyle(.secondary)
-                        .padding(.horizontal, 12).frame(height: 26)
+                        .font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                        .padding(.horizontal, 9).frame(height: 21)
                         .background(.primary.opacity(0.05), in: Capsule())
                 }
                 .buttonStyle(.plain)
-                .offset(x: 8, y: y(gap.lowerBound) + 3)
+                .offset(x: 4, y: y(gap.lowerBound) + 3)
                 .accessibilityHint("Adds something at \(date(at: gap.lowerBound).formatted(date: .omitted, time: .shortened))")
             }
         }
@@ -147,7 +147,7 @@ struct HourLabels: View {
                     .id(h)
             }
         }
-        .frame(width: 44, alignment: .trailing)
+        .frame(width: 38, alignment: .trailing)
         .accessibilityHidden(true)
     }
 }
@@ -191,15 +191,18 @@ private struct BlockView: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(block.title).font(compact ? .caption2.weight(.semibold) : .subheadline.weight(.semibold))
                     .strikethrough(done).lineLimit(height > 50 ? 2 : 1)
-                if height > 38 {
+                if height > 34 {
                     Text(detail).font(compact ? .caption2 : .caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+                if height > 58, !note.isEmpty {
+                    Text(note).font(compact ? .caption2 : .caption).foregroundStyle(.secondary).lineLimit(max(1, Int((height - 42) / 15)))
                 }
             }
             Spacer(minLength: 0)
         }
-        .padding(.leading, compact ? 7 : 12).padding(.trailing, 4).padding(.vertical, height < 30 ? 1 : 5)
+        .padding(.leading, compact ? 6 : 10).padding(.trailing, 3).padding(.vertical, height < 30 ? 0 : 3)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: height < 30 ? .leading : .topLeading)
-        .background(block.tint.opacity(task == nil ? 0.3 : 0.14))
+        .background(block.tint.opacity(task == nil ? 0.2 : 0.06))
         .background(.page)
         .overlay(alignment: .leading) { Rectangle().fill(block.tint).frame(width: 3) }
         .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
@@ -211,6 +214,7 @@ private struct BlockView: View {
         .contextMenu {
             if let task {
                 Button("Edit", systemImage: "pencil") { open() }
+                Button(task.notes.isEmpty ? "Add a note" : "Edit note", systemImage: "note.text") { planner.panel = .note(task) }
                 if !task.isDone { Button("Start a focus session", systemImage: "timer") { planner.panel = .focus(task) } }
                 Button("Remove from calendar", systemImage: "calendar.badge.minus") { planner.unschedule(task) }
             }
@@ -219,6 +223,7 @@ private struct BlockView: View {
         .accessibilityAddTraits(.isButton)
     }
 
+    private var note: String { task?.notes ?? event?.notes ?? "" }
     private var detail: String {
         let f = Date.FormatStyle(date: .omitted, time: .shortened)
         if compact { return block.start.formatted(f) }

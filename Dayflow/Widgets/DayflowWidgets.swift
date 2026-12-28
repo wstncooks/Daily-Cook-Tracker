@@ -21,10 +21,10 @@ struct Entry: TimelineEntry {
 struct Provider: TimelineProvider {
     private var sample: WidgetSnapshot {
         let now = Date()
-        func item(_ id: String, _ title: String, _ hours: Double, _ tint: String) -> WidgetSnapshot.Item {
-            .init(id: id, title: title, start: now.addingTimeInterval(hours * 3600), end: now.addingTimeInterval(hours * 3600 + 1800), tint: tint, isTask: false)
+        func item(_ id: String, _ title: String, _ hours: Double) -> WidgetSnapshot.Item {
+            .init(id: id, title: title, start: now.addingTimeInterval(hours * 3600), end: now.addingTimeInterval(hours * 3600 + 1800), isTask: false)
         }
-        return WidgetSnapshot(items: [item("a", "Design review", 0.5, "5B8DEF"), item("b", "Lunch with Sam", 2, "B58BF0"), item("c", "Ship orders", 3, "FF7A59")],
+        return WidgetSnapshot(items: [item("a", "Design review", 0.5), item("b", "Lunch with Sam", 2), item("c", "Ship orders", 3)],
                               progress: [DayMath.key(now): .init(done: 3, total: 5)], streak: 4)
     }
     func placeholder(in context: Context) -> Entry { Entry(date: Date(), snapshot: sample) }
@@ -42,7 +42,7 @@ struct Provider: TimelineProvider {
     }
 }
 
-private let accent = Color(hex: "FF7A59")
+private let accent = Color.primary
 
 private struct Ring: View {
     var progress: WidgetSnapshot.Progress
@@ -68,8 +68,7 @@ struct TodayWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "Today", provider: Provider()) { entry in
             TodayWidgetView(entry: entry)
-                .containerBackground(for: .widget) { Color(hex: "14161B") }
-                .environment(\.colorScheme, .dark)
+                .containerBackground(.background, for: .widget)
         }
         .configurationDisplayName("Today")
         .description("What's next, and how much of today is done.")
@@ -107,7 +106,7 @@ private struct TodayWidgetView: View {
     private var clear: some View { Text("Nothing else today").font(.subheadline.weight(.medium)).foregroundStyle(.secondary) }
     private func row(_ item: WidgetSnapshot.Item, lines: Int) -> some View {
         HStack(alignment: .top, spacing: 8) {
-            RoundedRectangle(cornerRadius: 2).fill(Color(hex: item.tint)).frame(width: 3, height: 32)
+            RoundedRectangle(cornerRadius: 2).fill(.primary.opacity(item.isTask ? 0.3 : 0.8)).frame(width: 3, height: 32)
             VStack(alignment: .leading, spacing: 1) {
                 Text(item.title).font(.subheadline.weight(.semibold)).lineLimit(lines)
                 Text(time(item, entry.date)).font(.caption).foregroundStyle(.secondary).lineLimit(1)

@@ -35,6 +35,7 @@ jobs:
           for sdk in iphoneos macosx; do for t in Dayflow DayflowWidgets; do
             xcodebuild -project Dayflow.xcodeproj -target $t -sdk $sdk -showBuildSettings 2>/dev/null | grep -E ' (CODE_SIGN_ENTITLEMENTS|PRODUCT_BUNDLE_IDENTIFIER|LD_RUNPATH_SEARCH_PATHS) =' | sed "s/^/CHECK $sdk $t/"
           done; done
+          find build/Build/Products -path '*Dayflow.app*' -name 'extract.actionsdata' -exec cat {} + | grep -oE 'LogExpenseIntent' | head -1 | sed 's/^/CHECK shortcut action /' || true
           find build/Build/Products -name '*.appex' | sed 's/^/CHECK /'
           find build/Build/Products -name Info.plist -path '*Release*/Dayflow.app*' -not -path '*.bundle*' | while read f; do echo "CHECK $f"; plutil -p "$f" | grep -E 'NSCalendars|AppGroup|Identifier"|MinimumOS|IconName' | sed 's/^/CHECK /'; done
       - name: Archive for the store
@@ -64,18 +65,19 @@ jobs:
           app=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' build/Build/Products/Debug-iphonesimulator/Dayflow.app/Info.plist)
           shot() { xcrun simctl launch --terminate-running-process "$id" "$app" -demo YES -screen "$1" -look "$2"; sleep 6; xcrun simctl io "$id" screenshot "shots/iphone-$1-$2.png"; }
           shot today dark
-          for s in progress focus three plan week month inbox add task settings complete; do shot $s dark; done
-          shot today light
+          for s in money expense progress focus note three plan week month inbox add task settings complete; do shot $s dark; done
+          for s in today inbox money three; do shot $s light; done
       - name: Mac screenshots
         if: matrix.name == 'macOS'
         continue-on-error: true
         run: |
           mkdir -p shots
-          for s in week today three month plan progress focus; do
+          for s in week today three month plan money progress focus; do
             open -n build/Build/Products/Debug/Dayflow.app --args -demo YES -screen $s; sleep 8
             swift -e 'import CoreGraphics; for w in CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! [[String: Any]] where w["kCGWindowOwnerName"] as? String == "Dayflow" { print("CHECK window", w["kCGWindowBounds"]!) }' | tr '\n' ' '; echo
             screencapture -x "shots/mac-$s.png"; pkill -x Dayflow; sleep 1
           done
+          open -n build/Build/Products/Debug/Dayflow.app --args -demo YES -screen week -look light; sleep 8; screencapture -x shots/mac-week-light.png; pkill -x Dayflow || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

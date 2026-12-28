@@ -16,15 +16,15 @@ struct WeekView: View {
 
     private func agenda(_ days: [Date]) -> some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 26) {
+            LazyVStack(alignment: .leading, spacing: 14) {
                 ForEach(days, id: \.self) { d in
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 4) {
                         DayHeading(day: d, progress: Planner.progress(tasks, on: d)) { open(d) }
                         AgendaList(day: d, tasks: tasks)
                     }
                 }
             }
-            .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 96)
+            .padding(.horizontal, 14).padding(.top, 10).padding(.bottom, 80)
         }
     }
 
@@ -41,19 +41,19 @@ struct DayColumns: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(alignment: .top, spacing: 0) {
-                Color.clear.frame(width: 52, height: 1)
+                Color.clear.frame(width: 44, height: 1)
                 ForEach(days, id: \.self) { d in
                     VStack(spacing: 6) {
                         Button { withAnimation(.snappy) { planner.day = d; planner.mode = .day } } label: { DayNumber(day: d) }.buttonStyle(.plain)
                         ForEach(planner.calendar.events(on: d).filter(\.isAllDay).prefix(3)) { e in
-                            Button { planner.panel = .event(EventDraft(e)) } label: { EventLine(title: e.title, tint: Color(hex: e.tint)) }.buttonStyle(.plain)
+                            Button { planner.panel = .event(EventDraft(e)) } label: { EventLine(title: e.title, tint: Theme.shade(e.tint)) }.buttonStyle(.plain)
                         }
                     }
                     .padding(.horizontal, 2)
                     .frame(maxWidth: .infinity)
                 }
             }
-            .padding(.vertical, 8)
+            .padding(.vertical, 5)
             .contentShape(Rectangle())
             .pageSwipe { planner.step($0) }
             Rectangle().fill(.hairline).frame(height: 1)
@@ -61,7 +61,7 @@ struct DayColumns: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     HStack(alignment: .top, spacing: 0) {
-                        HourLabels(hours: 0..<24).padding(.trailing, 8)
+                        HourLabels(hours: 0..<24).padding(.trailing, 6)
                         ForEach(days, id: \.self) { d in
                             TimelineCanvas(day: d, hours: 0..<24, tasks: tasks, compact: true)
                                 .background { if Calendar.current.isDateInToday(d) { Rectangle().fill(Theme.accent.opacity(0.035)) } }
@@ -98,7 +98,7 @@ private struct EventLine: View {
     var body: some View {
         Text(title).font(.caption2.weight(.semibold)).lineLimit(1).strikethrough(done)
             .padding(.horizontal, 6).frame(maxWidth: .infinity, minHeight: 18, alignment: .leading)
-            .background(tint.opacity(0.3), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+            .background(tint.opacity(0.2), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
             .opacity(done ? 0.55 : 1).contentShape(Rectangle())
     }
 }
@@ -135,7 +135,7 @@ struct MonthView: View {
 
     private func cell(_ d: Date, lines: Int) -> some View {
         let cal = Calendar.current, today = cal.isDateInToday(d)
-        let allDay = planner.calendar.events(on: d).filter(\.isAllDay).map { Line(id: $0.id, title: $0.title, tint: Color(hex: $0.tint), done: false, panel: .event(EventDraft($0))) }
+        let allDay = planner.calendar.events(on: d).filter(\.isAllDay).map { Line(id: $0.id, title: $0.title, tint: Theme.shade($0.tint), done: false, panel: .event(EventDraft($0))) }
         let timed = planner.blocks(on: d, tasks: tasks).map { (b: Planner.Block) -> Line in
             switch b.kind {
             case .event(let e): return Line(id: b.id, title: b.title, tint: b.tint, done: false, panel: .event(EventDraft(e)))
@@ -146,8 +146,8 @@ struct MonthView: View {
         return VStack(alignment: .leading, spacing: 3) {
             Button { withAnimation(.snappy) { planner.day = d; planner.mode = .day } } label: {
                 Text("\(cal.component(.day, from: d))").font(.subheadline.weight(today ? .bold : .medium)).monospacedDigit()
-                    .foregroundStyle(today ? .white : .primary).frame(width: 26, height: 26)
-                    .background { if today { Circle().fill(Theme.solidAccent) } }
+                    .foregroundStyle(today ? Theme.onAccent : .primary).frame(width: 26, height: 26)
+                    .background { if today { Circle().fill(Theme.accent) } }
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain).accessibilityLabel(d.formatted(date: .complete, time: .omitted))
@@ -174,23 +174,23 @@ struct MonthView: View {
     var body: some View {
         let grid = DayMath.monthGrid(containing: planner.day)
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7), spacing: 6) {
+            VStack(alignment: .leading, spacing: 12) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7), spacing: 3) {
                     // Keyed by column: sharing the dates' identity would hide the first week.
                     ForEach(0..<7, id: \.self) { i in
                         Text(grid[i].formatted(.dateTime.weekday(.narrow))).font(.caption.weight(.medium)).foregroundStyle(.secondary).accessibilityHidden(true)
                     }
                     ForEach(grid, id: \.self) { cell($0) }
                 }
-                .padding(14).glassCard()
-                VStack(alignment: .leading, spacing: 8) {
+                .padding(10).glassCard(14)
+                VStack(alignment: .leading, spacing: 4) {
                     DayHeading(day: planner.day, progress: Planner.progress(tasks, on: planner.day)) {
                         withAnimation(.snappy) { planner.mode = .day }
                     }
                     AgendaList(day: planner.day, tasks: tasks)
                 }
             }
-            .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 96)
+            .padding(.horizontal, 14).padding(.top, 10).padding(.bottom, 80)
             .frame(maxWidth: 760).frame(maxWidth: .infinity)
         }
     }
@@ -200,9 +200,9 @@ struct MonthView: View {
         return Button { Haptics.tap(); withAnimation(.snappy) { planner.day = d } } label: {
             VStack(spacing: 4) {
                 Text("\(cal.component(.day, from: d))").font(.body.weight(today ? .bold : .regular)).monospacedDigit()
-                    .foregroundStyle(selected ? .white : today ? Theme.accent : .primary)
-                    .frame(width: 34, height: 34)
-                    .background { if selected { Circle().fill(Theme.solidAccent) } }
+                    .foregroundStyle(selected ? Theme.onAccent : today ? Theme.accent : .primary)
+                    .frame(width: 30, height: 30)
+                    .background { if selected { Circle().fill(Theme.accent) } }
                 Dots(day: d, tasks: tasks)
             }
             .frame(maxWidth: .infinity)
@@ -222,8 +222,8 @@ struct Dots: View {
     var tasks: [TodoItem]
     @Environment(Planner.self) private var planner
     var body: some View {
-        let events = planner.calendar.events(on: day).filter { $0.taskID == nil }.map { Color(hex: $0.tint) }
-        let todo = tasks.filter { !$0.isDone && $0.belongs(to: day) }.map { $0.category?.tint ?? Theme.accent }
+        let events = planner.calendar.events(on: day).filter { $0.taskID == nil }.map { Theme.shade($0.tint) }
+        let todo = tasks.filter { !$0.isDone && $0.belongs(to: day) }.map { $Theme.accent }
         HStack(spacing: 3) {
             ForEach(Array((events + todo).prefix(4).enumerated()), id: \.offset) { Circle().fill($0.element).frame(width: 5, height: 5) }
         }
@@ -236,10 +236,10 @@ private struct DayNumber: View {
     var day: Date
     var body: some View {
         let today = Calendar.current.isDateInToday(day)
-        VStack(spacing: 2) {
+        HStack(spacing: 4) {
             Text(day.formatted(.dateTime.weekday(.abbreviated))).font(.caption2.weight(.semibold)).foregroundStyle(today ? Theme.accent : .secondary)
-            Text(day.formatted(.dateTime.day())).font(.title3.weight(.semibold)).monospacedDigit().foregroundStyle(today ? .white : .primary)
-                .frame(width: 32, height: 32).background { if today { Circle().fill(Theme.solidAccent) } }
+            Text(day.formatted(.dateTime.day())).font(.callout.weight(.semibold)).monospacedDigit().foregroundStyle(today ? Theme.onAccent : .primary)
+                .frame(width: 26, height: 26).background { if today { Circle().fill(Theme.accent) } }
         }
         .contentShape(Rectangle())
     }
@@ -255,7 +255,10 @@ private struct DayHeading: View {
                 Text(day.formatted(.dateTime.weekday(.wide).month().day())).font(.headline)
                     .foregroundStyle(Calendar.current.isDateInToday(day) ? Theme.accent : .primary)
                 Spacer()
-                if progress.total > 0 { ProgressRing(done: progress.done, total: progress.total, size: 34) }
+                if progress.total > 0 {
+                    Text("\(progress.done)/\(progress.total)").font(.caption.weight(.semibold)).monospacedDigit().foregroundStyle(.secondary)
+                    ProgressRing(done: progress.done, total: progress.total, size: 20)
+                }
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
             }
             .contentShape(Rectangle())
@@ -273,7 +276,7 @@ private struct AgendaList: View {
         let blocks = planner.blocks(on: day, tasks: tasks)
         let loose = Planner.sorted(tasks.filter { $0.scheduledStart == nil && $0.belongs(to: day) })
         let allDay = planner.calendar.events(on: day).contains(where: \.isAllDay)
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 2) {
             AllDayRow(day: day)
             ForEach(blocks) { row($0) }
             ForEach(loose) { TaskRow(task: $0) }
@@ -288,10 +291,11 @@ private struct AgendaList: View {
             Text(b.start.formatted(date: .omitted, time: .shortened)).font(.caption).monospacedDigit().foregroundStyle(.secondary).frame(width: 64, alignment: .leading)
             if case .task(let t) = b.kind { CheckButton(isDone: t.isDone, tint: b.tint, size: 20) { planner.toggle(t) } }
             else { Circle().fill(b.tint).frame(width: 8, height: 8).frame(width: 20) }
-            Text(b.title).font(.subheadline.weight(.medium)).lineLimit(1)
+            Text(b.title).font(.subheadline.weight(.medium)).lineLimit(1).layoutPriority(1)
+            if case .task(let t) = b.kind, !t.notes.isEmpty { Text(t.notes).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
             Spacer(minLength: 0)
         }
-        .frame(minHeight: 36)
+        .frame(minHeight: 28)
         .contentShape(Rectangle())
         .onTapGesture {
             switch b.kind {

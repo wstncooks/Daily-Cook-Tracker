@@ -96,7 +96,11 @@ final class AppPreferences {
     }
 }
 
-enum Appearance: String, CaseIterable, Identifiable { case dark, light, system; var id: String { rawValue } }
+enum Appearance: String, CaseIterable, Identifiable {
+    case light, dark, system
+    var id: String { rawValue }
+    var label: String { switch self { case .light: "White"; case .dark: "Black"; case .system: "Match device" } }
+}
 
 enum Priority: Int, CaseIterable, Identifiable {
     case none, low, medium, high
@@ -121,7 +125,9 @@ enum TaskCategory: String, CaseIterable, Identifiable {
 }
 
 enum Storage {
-    static let schema = Schema([TodoItem.self, Subtask.self, Win.self, AppPreferences.self])
+    static let schema = Schema([TodoItem.self, Subtask.self, Win.self, AppPreferences.self, Expense.self, Budget.self, Bill.self])
+    /// The app and its Shortcuts actions run in one process, and must share one container.
+    static let shared = makeContainer(inMemory: false)
 
     /// iCloud when the app is signed for it, otherwise this device only.
     static func makeContainer(inMemory: Bool) -> ModelContainer {

@@ -4,44 +4,40 @@ import SwiftUI
 struct RootView: View {
     @Environment(Planner.self) private var planner
     @Environment(\.scenePhase) private var phase
-    @Query private var preferences: [AppPreferences]
     @State private var lastActiveDay = Calendar.current.startOfDay(for: Date())
-    #if os(iOS)
-    @State private var tab = 0
-    #else
+    #if os(macOS)
     @AppStorage("showsSidebar") private var showsSidebar = true
     @AppStorage("showsTasks") private var showsTasks = true
     #endif
 
     var body: some View {
         @Bindable var planner = planner
-        layout
+        layout($planner.section)
             .background(.page)
             .tint(Theme.accent)
-            .preferredColorScheme(scheme)
+            .modifier(AppLook())
             .sheet(item: $planner.panel) { panel in
                 Group {
                     switch panel {
                     case .quickAdd(let slot): QuickAddView(slot: slot)
                     case .task(let t): TaskEditor(task: t)
                     case .event(let d): EventEditor(draft: d)
+                    case .note(let t): NoteEditor(task: t)
                     case .focus(let t): FocusView(task: t)
-                    case .progress:
-                        #if os(macOS)
-                        VStack(spacing: 0) {
-                            HStack { Text("Progress").font(.title3.weight(.semibold)); Spacer(); Button("Done") { planner.panel = nil }.keyboardShortcut(.cancelAction) }
-                                .padding(.horizontal, 20).padding(.vertical, 14)
-                            SuccessView()
-                        }
-                        .frame(width: 520, height: 680).background(.page)
+                    case .expense(let e): ExpenseEditor(expense: e)
+                    case .budgets: BudgetEditor()
+                    case .bills: BillsView()
+                    case .backTap:
+                        #if os(iOS)
+                        BackTapGuide()
                         #else
-                        SuccessView()
+                        EmptyView()
                         #endif
                     case .settings: EditorFrame(title: "Settings", saveLabel: "Done", save: { planner.panel = nil }, cancel: nil) { SettingsForm() }
                     }
                 }
                 .tint(Theme.accent)
-                .preferredColorScheme(scheme)
+                .modifier(AppLook())
             }
             .overlay { Confetti(trigger: planner.celebrations, count: 90, speed: 420, gravity: 420, life: 2.2) }
             .overlay { RewardOverlay() }
@@ -55,61 +51,65 @@ struct RootView: View {
                 planner.calendar.refresh()
             }
             .onOpenURL { url in
+                if url.host() == "expense" { planner.section = .money; planner.panel = .expense(nil); return }
+                planner.section = .calendar
                 planner.day = Calendar.current.startOfDay(for: Date())
                 planner.mode = .day
                 if url.host() == "add" { planner.panel = .quickAdd(nil) }
             }
     }
 
-    private var scheme: ColorScheme? {
-        switch Appearance(rawValue: preferences.max { $0.updatedAt < $1.updatedAt }?.appearance ?? "") ?? .dark {
-        case .dark: .dark
-        case .light: .light
-        case .system: nil
-        }
-    }
-
-    @ViewBuilder private var layout: some View {
+    @ViewBuilder private func layout(_ section: Binding<AppSection>) -> some View {
         #if os(iOS)
         VStack(spacing: 0) {
         FocusBar()
-        TabView(selection: $tab) {
+        TabView(selection: section) {
             VStack(spacing: 0) {
                 PlanBar()
                 plan
-                if planner.mode == .day || planner.mode == .threeDay, planner.proposal.isEmpty { InboxTray() }
+                if planner.mode == .day || planner.mode == .threeDay, planner.proposal.isEmpty { InboxTray(skipping: planner.mode == .day ? planner.day : nil) }
             }
             .background(.page)
-            .tabItem { Label("Calendar", systemImage: "calendar") }.tag(0)
+            .tabItem { Label("Calendar", systemImage: "calendar") }.tag(AppSection.calendar)
             InboxView()
                 .background(.page)
                 .overlay(alignment: .bottomTrailing) { AddButton() }
-                .tabItem { Label("Tasks", systemImage: "checklist") }.tag(1)
+                .tabItem { Label("Tasks", systemImage: "checklist") }.tag(AppSection.tasks)
+            MoneyView()
+                .tabItem { Label("Money", systemImage: "creditcard") }.tag(AppSection.money)
             SuccessView()
                 .background(.page)
-                .tabItem { Label("Progress", systemImage: "trophy") }.tag(2)
+                .tabItem { Label("Progress", systemImage: "trophy") }.tag(AppSection.progress)
         }
-        #if DEBUG
-        .onAppear { tab = ["inbox": 1, "progress": 2][Demo.screen ?? ""] ?? 0 }
-        #endif
         }
         #else
         HStack(spacing: 0) {
             if showsSidebar {
-                SidebarView().frame(width: 220).transition(.move(edge: .leading))
+                SidebarView().frame(width: 210).transition(.move(edge: .leading))
                 divider
             }
-            if showsTasks {
-                InboxView().frame(width: 280).transition(.move(edge: .leading))
+            if showsTasks, isCalendar {
+                InboxView().frame(width: 270).ignoresSafeArea(.container, edges: showsSidebar ? .top : []).transition(.move(edge: .leading))
                 divider
             }
-            VStack(spacing: 0) { FocusBar(); PlanBar(); plan }.frame(minWidth: 510, maxWidth: .infinity)
+            VStack(spacing: 0) {
+                FocusBar()
+                switch planner.section {
+                case .calendar, .tasks: PlanBar(); plan
+                case .money: MoneyView()
+                case .progress: SuccessView()
+                }
+            }
+            .frame(minWidth: 510, maxWidth: .infinity)
+                // With the sidebar holding the window buttons, the rest can use the title bar row.
+                .ignoresSafeArea(.container, edges: showsSidebar ? .top : [])
         }
-        .frame(minWidth: (showsSidebar ? 221 : 0) + (showsTasks ? 281 : 0) + 510, minHeight: 560)
+        .frame(minWidth: (showsSidebar ? 211 : 0) + (showsTasks && isCalendar ? 271 : 0) + (planner.section == .money ? 700 : 510), minHeight: 560)
         #endif
     }
 
     #if os(macOS)
+    private var isCalendar: Bool { planner.section == .calendar || planner.section == .tasks }
     private var divider: some View { Rectangle().fill(.hairline).frame(width: 1).ignoresSafeArea() }
     #endif
 
@@ -125,7 +125,9 @@ struct RootView: View {
             }
             .transition(.opacity)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            #if os(iOS)
             .overlay(alignment: .bottomTrailing) { AddButton() }
+            #endif
             if !planner.proposal.isEmpty { ProposalBar().transition(.move(edge: .bottom).combined(with: .opacity)) }
         }
     }
@@ -147,12 +149,19 @@ struct RootView: View {
 
 struct AddButton: View {
     @Environment(Planner.self) private var planner
+    var body: some View { PlusButton(id: "quick-add", label: "Add") { planner.panel = .quickAdd(nil) } }
+}
+
+struct PlusButton: View {
+    var id: String
+    var label: String
+    var action: () -> Void
     var body: some View {
-        Button { Haptics.tap(); planner.panel = .quickAdd(nil) } label: {
-            Image(systemName: "plus").font(.title2.weight(.semibold)).foregroundStyle(.white).frame(width: 56, height: 56)
-                .background(Theme.solidAccent, in: Circle())
+        Button { Haptics.tap(); action() } label: {
+            Image(systemName: "plus").font(.title2.weight(.semibold)).foregroundStyle(Theme.onAccent).frame(width: 50, height: 50)
+                .background(Theme.accent, in: Circle())
                 .shadow(color: .black.opacity(0.25), radius: 12, y: 5)
         }
-        .buttonStyle(.plain).padding(20).accessibilityLabel("Add").accessibilityIdentifier("quick-add").help("Add (⌘K)")
+        .buttonStyle(.plain).padding(14).accessibilityLabel(label).accessibilityIdentifier(id)
     }
 }

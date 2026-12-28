@@ -10,7 +10,7 @@ struct DayflowApp: App {
         if Demo.isOn { _planner = State(initialValue: Demo.planner()); return }
         SchemaSetup.runIfAsked()
         #endif
-        _planner = State(initialValue: Planner(container: Storage.makeContainer(inMemory: false), calendar: CalendarStore()))
+        _planner = State(initialValue: Planner(container: Storage.shared, calendar: CalendarStore()))
     }
 
     var body: some Scene {
@@ -20,7 +20,7 @@ struct DayflowApp: App {
             .windowStyle(.hiddenTitleBar)
             .commands { commands }
         Settings {
-            Form { SettingsForm() }.formStyle(.grouped).frame(width: 480, height: 600)
+            Form { SettingsForm() }.formStyle(.grouped).frame(width: 480, height: 600).modifier(AppLook())
                 .environment(planner).modelContainer(planner.container)
         }
         #else
@@ -39,7 +39,12 @@ struct DayflowApp: App {
             Button("Earlier") { planner.step(-1) }.keyboardShortcut("[")
             Button("Later") { planner.step(1) }.keyboardShortcut("]")
             Button("Focus Session") { planner.panel = .focus(nil) }.keyboardShortcut("f", modifiers: [.command, .shift])
-            Button("Progress") { planner.panel = .progress }.keyboardShortcut("g", modifiers: [.command, .shift])
+            Button("Log Expense") { planner.panel = .expense(nil) }.keyboardShortcut("e", modifiers: [.command, .shift])
+            Divider()
+            Button("Calendar") { planner.section = .calendar }.keyboardShortcut("1", modifiers: [.command, .option])
+            Button("Money") { planner.section = .money }.keyboardShortcut("2", modifiers: [.command, .option])
+            Button("Progress") { planner.section = .progress }.keyboardShortcut("3", modifiers: [.command, .option])
+            Divider()
             Button("Plan My Day") { planner.suggestPlan() }.keyboardShortcut("p", modifiers: [.command, .shift])
             Divider()
             Button("Day") { planner.mode = .day }.keyboardShortcut("1")

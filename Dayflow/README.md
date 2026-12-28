@@ -13,7 +13,7 @@ To look around with made-up data, choose Product → Scheme → Edit Scheme → 
 | Part | Where |
 |---|---|
 | Typed quick add, day layout, streaks (unit tested) | `App/Core` |
-| Synced data: tasks, steps, wins, preferences | `App/Models` |
+| Synced data: tasks, steps, wins, expenses, preferences | `App/Models` |
 | EventKit calendars, reminders, and the `Planner` that joins them | `App/Services` |
 | Screens | `App/Views`, `App/Design` |
 | Home Screen and Lock Screen widgets | `Widgets` |
@@ -24,6 +24,9 @@ To look around with made-up data, choose Product → Scheme → Edit Scheme → 
 - **Plan my day** suggests times for up to five open tasks around your events: due first, then by priority. Nothing reaches your calendar until you accept.
 - **Points, levels, quests and badges** are all worked out from a list of finished tasks and focus sessions (`Win`), in `App/Core/Scoreboard.swift`. Change the numbers there.
 - **Focus sessions** keep running while the app is closed, and end with a notification.
+- **Notes** live on the task and are copied to its calendar event when you change them in Dayflow.
+- **The look** is black, white and grey, set in `App/Design/Theme.swift`. Each calendar gets its own shade.
+- **Money** keeps expenses, budgets and monthly bills in iCloud with everything else. `LogExpenseIntent` is the Shortcuts action behind Back Tap; `dayflow://expense` opens the same form in the app.
 - **Widgets** read a small file the app saves to a shared App Group folder, covering the next seven days.
 
 ## Put it on your devices

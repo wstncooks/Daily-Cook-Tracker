@@ -44,12 +44,12 @@ final class FlowTests: XCTestCase {
 
     func testDraggingATaskSchedulesIt() {
         let app = launch("today")
-        let chip = app.descendants(matching: .any)["tray-Buy shipping labels"].firstMatch
+        let chip = app.descendants(matching: .any)["tray-Plan spring trip"].firstMatch
         XCTAssertTrue(chip.waitForExistence(timeout: 10))
         chip.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
             .press(forDuration: 1.2, thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.6)), withVelocity: 250, thenHoldForDuration: 0.8)
         XCTAssertTrue(chip.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(text("Buy shipping labels", app).exists)
+        XCTAssertTrue(text("Plan spring trip", app).exists)
     }
 
     func testSuggestedPlanIsAddedOnlyWhenAccepted() {
@@ -62,7 +62,7 @@ final class FlowTests: XCTestCase {
         app.buttons["plan-day"].tap()
         app.buttons["accept-plan"].tap()
         XCTAssertTrue(text("to your calendar", app).waitForExistence(timeout: 5))
-        XCTAssertTrue(app.descendants(matching: .any)["tray-Buy shipping labels"].firstMatch.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["tray-Plan spring trip"].firstMatch.waitForNonExistence(timeout: 5))
     }
 
     func testSwitchingViews() {
@@ -95,6 +95,45 @@ final class FlowTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Mark “Plan spring trip”")).firstMatch.tap()
         // The finished task takes the demo past level 3.
         XCTAssertTrue(text("Level 4", app).waitForExistence(timeout: 5))
+    }
+
+    func testWritingANote() {
+        let app = launch("inbox")
+        let button = app.buttons["Add a note"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 10))
+        button.tap()
+        let note = app.textViews["note-text"]
+        XCTAssertTrue(note.waitForExistence(timeout: 5))
+        note.tap()
+        if app.buttons["Continue"].waitForExistence(timeout: 1) { app.buttons["Continue"].tap() }
+        note.typeText("Ask for the 4x6 size")
+        app.buttons["note-done"].tap()
+        XCTAssertTrue(app.buttons["Note: Ask for the 4x6 size"].waitForExistence(timeout: 5))
+    }
+
+    func testSwitchingToTheWhiteBackground() {
+        let app = launch("today")
+        XCTAssertTrue(app.buttons["view-menu"].waitForExistence(timeout: 10))
+        app.buttons["view-menu"].tap()
+        XCTAssertTrue(app.buttons["White background"].waitForExistence(timeout: 5))
+        app.buttons["White background"].tap()
+        app.buttons["view-menu"].tap()
+        XCTAssertTrue(app.buttons["Black background"].waitForExistence(timeout: 5))
+    }
+
+    func testLoggingAnExpense() {
+        let app = launch("money")
+        let total = app.staticTexts["month-total"]
+        XCTAssertTrue(total.waitForExistence(timeout: 10))
+        let before = total.label
+        app.buttons["add-expense"].tap()
+        let amount = app.textFields["expense-amount"]
+        XCTAssertTrue(amount.waitForExistence(timeout: 5))
+        amount.tap(); amount.typeText("12.50")
+        app.buttons["Travel"].firstMatch.tap()
+        app.buttons["expense-save"].tap()
+        XCTAssertTrue(text("12.50", app).waitForExistence(timeout: 5))
+        XCTAssertNotEqual(total.label, before)
     }
 
     func testMonthShowsEveryDay() {
