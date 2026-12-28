@@ -1,15 +1,18 @@
 import SwiftUI
 
 extension ShapeStyle where Self == Color {
-    static var page: Color { Color(light: "F7F7F5", dark: "0E0F12") }
+    static var page: Color { Color(light: "FCFCFD", dark: "0E0F12") }
+    static var sidebar: Color { Color(light: "EFF0F2", dark: "14161A") }
     static var card: Color { Color(light: "FFFFFF", dark: "1A1C21") }
     static var hairline: Color { .primary.opacity(0.08) }
 }
 
 enum Theme {
     static let accent = Color("AccentColor")
+    /// Dark enough for white text.
+    static let solidAccent = Color(hex: "D9482A")
     static let accentHex = "FF7A59"
-    static let hour: CGFloat = 64
+    static let hour: CGFloat = 60
 }
 
 extension Color {

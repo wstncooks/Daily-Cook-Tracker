@@ -2,7 +2,6 @@ import SwiftData
 import SwiftUI
 
 struct TodayView: View {
-    var showsTray = false
     @Environment(Planner.self) private var planner
     @Query private var tasks: [TodoItem]
     @Query private var records: [DayRecord]
@@ -12,7 +11,9 @@ struct TodayView: View {
         let day = planner.day, isToday = Calendar.current.isDateInToday(day)
         let mine = tasks.filter { $0.belongs(to: day) }
         let done = mine.filter(\.isDone).count
+        #if os(iOS)
         let loose = Planner.sorted(mine.filter { $0.scheduledStart == nil || !Calendar.current.isDate($0.scheduledStart!, inSameDayAs: day) })
+        #endif
         VStack(spacing: 0) {
             header(done: done, total: mine.count, isToday: isToday)
             ScrollViewReader { proxy in
@@ -24,9 +25,12 @@ struct TodayView: View {
                                 .transition(.scale(scale: 0.9).combined(with: .opacity))
                         }
                         AllDayRow(day: day)
+                        #if os(iOS)
+                        // On the Mac these are already beside the calendar.
                         if !loose.isEmpty {
                             VStack(spacing: 0) { ForEach(loose) { TaskRow(task: $0) } }
                         }
+                        #endif
                         HStack(alignment: .top, spacing: 10) {
                             HourLabels(hours: hours)
                             TimelineCanvas(day: day, hours: hours, tasks: tasks)
@@ -41,10 +45,7 @@ struct TodayView: View {
                 .onAppear { scroll(proxy) }
                 .onChange(of: planner.day) { scroll(proxy) }
             }
-            .overlay(alignment: .bottomTrailing) { AddButton() }
-            if showsTray { InboxTray() }
         }
-        .overlay { Confetti(trigger: planner.celebrations, count: 90, speed: 420, gravity: 420, life: 2.2) }
     }
 
     private var hours: Range<Int> {

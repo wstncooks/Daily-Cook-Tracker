@@ -53,15 +53,12 @@ struct TaskRow: View {
     }
 }
 
+/// Every task without a time, grouped by when it is due. Drag one onto the calendar to block time for it.
 struct InboxView: View {
     @Environment(Planner.self) private var planner
     @Query private var tasks: [TodoItem]
     @State private var category: TaskCategory?
-    #if os(macOS)
-    private let hint = "Drag a task onto the timeline to block time for it."
-    #else
-    private let hint = "Tap the calendar button to put a task in your next open slot, or drag one onto Today."
-    #endif
+    @State private var draft = ""
 
     var body: some View {
         let open = tasks.filter { $0.scheduledStart == nil && (!$0.isDone || ($0.completedAt.map(Calendar.current.isDateInToday) ?? false)) }
@@ -69,31 +66,79 @@ struct InboxView: View {
         let used = TaskCategory.allCases.filter { c in open.contains { $0.category == c } }
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Inbox").font(.largeTitle.weight(.bold))
-                    Text(hint).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                }
+                #if os(iOS)
+                Text("Tasks").font(.largeTitle.weight(.bold))
+                #else
+                Text("Tasks").font(.title3.weight(.semibold))
+                #endif
+                addField
                 if used.count > 1 {
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack {
+                        HStack(spacing: 6) {
                             filter(nil, "All", .primary)
                             ForEach(used) { filter($0, $0.label, $0.tint) }
                         }
                     }
                 }
                 if shown.isEmpty {
-                    ContentUnavailableView {
-                        Label("Inbox clear", systemImage: "tray")
-                    } description: { Text("New tasks without a time land here.") } actions: {
-                        Button("Add a task") { planner.panel = .quickAdd(nil) }
+                    ContentUnavailableView("No open tasks", systemImage: "checklist", description: Text("Tasks you add without a time land here."))
+                        .padding(.top, 40)
+                }
+                ForEach(groups(shown)) { g in
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack(spacing: 6) {
+                            Text(g.name).foregroundStyle(g.name == "Overdue" ? Priority.high.tint : .secondary)
+                            Text("\(g.tasks.count)").foregroundStyle(.tertiary).monospacedDigit()
+                        }
+                        .font(.caption.weight(.semibold)).padding(.top, 4)
+                        ForEach(g.tasks) { TaskRow(task: $0) }
                     }
-                    .padding(.top, 60)
-                } else {
-                    LazyVStack(spacing: 0) { ForEach(shown) { TaskRow(task: $0) } }
                 }
             }
-            .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 96)
+            .padding(.horizontal, sidePadding).padding(.top, 10).padding(.bottom, 96)
         }
+        #if os(macOS)
+        .scrollIndicators(.hidden)
+        #endif
+    }
+
+    #if os(iOS)
+    private let sidePadding: CGFloat = 20
+    #else
+    private let sidePadding: CGFloat = 16
+    #endif
+
+    private var addField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "plus").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            TextField("Add a task", text: $draft).textFieldStyle(.plain).submitLabel(.done).onSubmit(add).accessibilityIdentifier("task-field")
+        }
+        .padding(.horizontal, 12).frame(height: fieldHeight)
+        .background(.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+    #if os(iOS)
+    private let fieldHeight: CGFloat = 44
+    #else
+    private let fieldHeight: CGFloat = 34
+    #endif
+
+    private func add() {
+        var e = QuickParser().parse(draft)
+        guard !e.title.isEmpty else { return }
+        e.kind = .task
+        if e.category == nil { e.category = category?.rawValue }
+        withAnimation(.snappy) { _ = planner.add(e, on: nil) }
+        draft = ""
+    }
+
+    private struct Group: Identifiable { var name: String; var tasks: [TodoItem]; var id: String { name } }
+    private func groups(_ tasks: [TodoItem]) -> [Group] {
+        let cal = Calendar.current, open = tasks.filter { !$0.isDone }
+        let today = open.filter { !$0.isOverdue && ($0.dueDate.map(cal.isDateInToday) ?? false) }
+        let later = open.filter { !$0.isOverdue && ($0.dueDate.map { !cal.isDateInToday($0) } ?? false) }
+        let all = [Group(name: "Overdue", tasks: open.filter(\.isOverdue)), Group(name: "Today", tasks: today), Group(name: "Upcoming", tasks: later),
+                   Group(name: "No date", tasks: open.filter { $0.dueDate == nil }), Group(name: "Done today", tasks: tasks.filter(\.isDone))]
+        return all.filter { !$0.tasks.isEmpty }
     }
 
     private func filter(_ c: TaskCategory?, _ label: String, _ tint: Color) -> some View {

@@ -105,4 +105,14 @@ enum DayLayout {
         }
         return nil
     }
+
+    /// A start for each length in turn, leaving a short break after each one. nil when it doesn't fit.
+    static func plan(_ durations: [Int], busy: [Range<Int>], within window: Range<Int>, pause: Int = 15) -> [Int?] {
+        var taken = busy
+        return durations.map { length in
+            guard let start = firstSlot(busy: taken, within: window, duration: length) else { return nil }
+            taken.append(start..<start + length + pause)
+            return start
+        }
+    }
 }

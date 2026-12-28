@@ -37,6 +37,12 @@ jobs:
           done; done
           find build/Build/Products -name '*.appex' | sed 's/^/CHECK /'
           find build/Build/Products -name Info.plist -path '*Release*/Dayflow.app*' -not -path '*.bundle*' | while read f; do echo "CHECK $f"; plutil -p "$f" | grep -E 'NSCalendars|AppGroup|Identifier"|MinimumOS|IconName' | sed 's/^/CHECK /'; done
+      - name: Archive for the store
+        run: |
+          set -o pipefail
+          dest='generic/platform=${{ matrix.name }}'
+          xcodebuild archive -project Dayflow.xcodeproj -scheme Dayflow -destination "$dest" -archivePath build/Dayflow.xcarchive -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a build.log | grep -E '(error|warning):|\*\* ' | sort -u || { tail -40 build.log; exit 1; }
+          /usr/libexec/PlistBuddy -c 'Print ApplicationProperties' build/Dayflow.xcarchive/Info.plist | sed 's/^/CHECK archive/'
       - name: Unit tests
         if: matrix.name == 'macOS'
         run: |
@@ -58,14 +64,14 @@ jobs:
           app=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' build/Build/Products/Debug-iphonesimulator/Dayflow.app/Info.plist)
           shot() { xcrun simctl launch --terminate-running-process "$id" "$app" -demo YES -screen "$1" -look "$2"; sleep 6; xcrun simctl io "$id" screenshot "shots/iphone-$1-$2.png"; }
           shot today dark
-          for s in week month inbox add task settings complete; do shot $s dark; done
+          for s in three plan week month inbox add task settings complete; do shot $s dark; done
           shot today light
       - name: Mac screenshots
         if: matrix.name == 'macOS'
         continue-on-error: true
         run: |
           mkdir -p shots
-          for s in today week month; do
+          for s in week today three month plan; do
             open -n build/Build/Products/Debug/Dayflow.app --args -demo YES -screen $s; sleep 8
             swift -e 'import CoreGraphics; for w in CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! [[String: Any]] where w["kCGWindowOwnerName"] as? String == "Dayflow" { print("CHECK window", w["kCGWindowBounds"]!) }' | tr '\n' ' '; echo
             screencapture -x "shots/mac-$s.png"; pkill -x Dayflow; sleep 1
@@ -80,3 +86,21 @@ jobs:
             Dayflow/Dayflow.xcodeproj
             Dayflow/App/Resources/Info.plist
             Dayflow/Widgets/Info.plist
+  # Temporary: puts the generated project and screenshots into the branch.
+  publish:
+    needs: build
+    if: ${{ !cancelled() && contains(github.event.head_commit.message, '[publish]') }}
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {path: /tmp/art}
+      - run: |
+          sudo apt-get install -y imagemagick >/dev/null
+          cp -r /tmp/art/iOS/Dayflow.xcodeproj /tmp/art/iOS/App /tmp/art/iOS/Widgets .
+          mkdir -p Screenshots
+          for f in /tmp/art/iOS/shots/*.png; do convert "$f" -resize 600x -quality 88 "Screenshots/$(basename "$f" .png).jpg"; done
+          for f in /tmp/art/macOS/shots/*.png; do convert "$f" -resize 1400x -quality 88 "Screenshots/$(basename "$f" .png).jpg"; done
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A . && git commit -m "Add generated Dayflow project and screenshots" && git push origin HEAD:${{ github.ref_name }}

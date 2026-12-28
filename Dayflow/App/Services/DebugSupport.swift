@@ -53,8 +53,11 @@ enum Demo {
         try? context.save()
         let p = Planner(container: container, calendar: CalendarStore(demo: events), isDemo: true)
         switch screen {
+        case "today", "complete": p.mode = .day
+        case "three": p.mode = .threeDay
         case "week": p.mode = .week
         case "month": p.mode = .month
+        case "plan": p.mode = .day; p.suggestPlan()
         case "add": p.panel = .quickAdd(nil)
         case "task": p.panel = .task(trip)
         case "settings": p.panel = .settings

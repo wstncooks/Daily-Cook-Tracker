@@ -17,6 +17,7 @@ struct TimelineCanvas: View {
                 grid
                 if !compact { gapButtons(blocks, width: geo.size.width) }
                 blockViews(blocks, width: geo.size.width)
+                proposals
                 if let target { ghost(target) }
                 if Calendar.current.isDateInToday(day) { nowLine }
             }
@@ -55,11 +56,38 @@ struct TimelineCanvas: View {
         }
     }
 
+    private var suggested: [Planner.Proposed] { planner.proposal.filter { Calendar.current.isDate($0.start, inSameDayAs: day) } }
+    private func span(_ p: Planner.Proposed) -> Range<Int> { let m = DayMath.minutes(p.start, on: day); return m..<m + p.minutes }
+
+    private var proposals: some View {
+        ForEach(suggested) { p in
+            let shape = RoundedRectangle(cornerRadius: 6, style: .continuous), h = max(CGFloat(p.minutes) * Theme.hour / 60 - 2, 18)
+            HStack(alignment: .top, spacing: 6) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(p.title).font(compact ? .caption2.weight(.semibold) : .subheadline.weight(.semibold)).lineLimit(1)
+                    if h > 38 { Text(p.start.formatted(date: .omitted, time: .shortened)).font(.caption2).foregroundStyle(.secondary).lineLimit(1) }
+                }
+                Spacer(minLength: 0)
+                Button { withAnimation(.snappy) { planner.proposal.removeAll { $0.id == p.id } } } label: {
+                    Image(systemName: "xmark").font(.caption2.weight(.bold)).foregroundStyle(.secondary).frame(width: 22, height: 18).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).accessibilityLabel("Leave out \(p.title)")
+            }
+            .padding(.leading, 8).padding(.vertical, h < 30 ? 1 : 4)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: h < 30 ? .leading : .topLeading)
+            .background(p.tint.opacity(0.1), in: shape).background(.page, in: shape)
+            .overlay(shape.strokeBorder(p.tint, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])))
+            .frame(height: h).padding(.horizontal, 2)
+            .offset(y: y(span(p).lowerBound) + 1)
+            .transition(.scale(scale: 0.95).combined(with: .opacity))
+        }
+    }
+
     @ViewBuilder private func gapButtons(_ blocks: [Planner.Block], width: CGFloat) -> some View {
         if day >= Calendar.current.startOfDay(for: Date()) {
             let from = Calendar.current.isDateInToday(day) ? DayLayout.roundUp(DayMath.minutes(Date(), on: day)) : hours.lowerBound * 60
             let window = max(from, hours.lowerBound * 60)..<max(from, hours.upperBound * 60)
-            ForEach(DayLayout.gaps(busy: blocks.map(\.minutes), within: window, atLeast: 30), id: \.lowerBound) { gap in
+            ForEach(DayLayout.gaps(busy: blocks.map(\.minutes) + suggested.map { span($0) }, within: window, atLeast: 30), id: \.lowerBound) { gap in
                 Button { planner.panel = .quickAdd(date(at: gap.lowerBound)) } label: {
                     Label("\(DayMath.durationLabel(gap.count)) open", systemImage: "plus")
                         .font(.caption.weight(.medium)).foregroundStyle(.secondary)
@@ -158,8 +186,8 @@ private struct BlockView: View {
 
     var body: some View {
         let done = task?.isDone ?? false
-        HStack(alignment: .top, spacing: 8) {
-            if let task, !compact { CheckButton(isDone: done, tint: block.tint, size: min(22, height - 6)) { planner.toggle(task) } }
+        HStack(alignment: .top, spacing: compact ? 5 : 8) {
+            if let task { CheckButton(isDone: done, tint: block.tint, size: min(compact ? 14 : 22, height - 6)) { planner.toggle(task) } }
             VStack(alignment: .leading, spacing: 1) {
                 Text(block.title).font(compact ? .caption2.weight(.semibold) : .subheadline.weight(.semibold))
                     .strikethrough(done).lineLimit(height > 50 ? 2 : 1)
@@ -171,18 +199,19 @@ private struct BlockView: View {
         }
         .padding(.leading, compact ? 7 : 12).padding(.trailing, 4).padding(.vertical, height < 30 ? 1 : 5)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: height < 30 ? .leading : .topLeading)
-        .background(block.tint.opacity(task == nil ? 0.2 : 0.1))
+        .background(block.tint.opacity(task == nil ? 0.3 : 0.14))
         .background(.page)
         .overlay(alignment: .leading) { Rectangle().fill(block.tint).frame(width: 3) }
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .opacity(done || block.end < Date() ? 0.55 : 1)
+        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .overlay { if task != nil { RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(block.tint.opacity(0.45)) } }
+        .opacity(done || block.end < Date() ? 0.6 : 1)
         .contentShape(Rectangle())
         .onTapGesture { open() }
         .modifier(Draggable(item: canDrag ? (task.map { .task($0) } ?? event.map { .event($0) }) : nil, title: block.title))
         .contextMenu {
             if let task {
                 Button("Edit", systemImage: "pencil") { open() }
-                Button("Move to inbox", systemImage: "tray") { planner.unschedule(task) }
+                Button("Remove from calendar", systemImage: "calendar.badge.minus") { planner.unschedule(task) }
             }
         }
         .accessibilityElement(children: .combine)

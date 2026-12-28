@@ -8,6 +8,9 @@ struct RootView: View {
     @State private var lastActiveDay = Calendar.current.startOfDay(for: Date())
     #if os(iOS)
     @State private var tab = 0
+    #else
+    @AppStorage("showsSidebar") private var showsSidebar = true
+    @AppStorage("showsTasks") private var showsTasks = true
     #endif
 
     var body: some View {
@@ -39,7 +42,7 @@ struct RootView: View {
             }
             .onOpenURL { url in
                 planner.day = Calendar.current.startOfDay(for: Date())
-                planner.mode = .today
+                planner.mode = .day
                 if url.host() == "add" { planner.panel = .quickAdd(nil) }
             }
     }
@@ -55,37 +58,57 @@ struct RootView: View {
     @ViewBuilder private var layout: some View {
         #if os(iOS)
         TabView(selection: $tab) {
-            VStack(spacing: 0) { PlanBar(); plan(tray: true) }
-                .background(.page)
-                .tabItem { Label("Plan", systemImage: "calendar.day.timeline.left") }.tag(0)
+            VStack(spacing: 0) {
+                PlanBar()
+                plan
+                if planner.mode == .day || planner.mode == .threeDay, planner.proposal.isEmpty { InboxTray() }
+            }
+            .background(.page)
+            .tabItem { Label("Calendar", systemImage: "calendar") }.tag(0)
             InboxView()
                 .background(.page)
                 .overlay(alignment: .bottomTrailing) { AddButton() }
-                .tabItem { Label("Inbox", systemImage: "tray.fill") }.tag(1)
+                .tabItem { Label("Tasks", systemImage: "checklist") }.tag(1)
         }
         #if DEBUG
         .onAppear { if Demo.screen == "inbox" { tab = 1 } }
         #endif
         #else
         HStack(spacing: 0) {
-            VStack(spacing: 0) { PlanBar(); plan(tray: false) }
-                .frame(minWidth: 520)
-            Rectangle().fill(.hairline).frame(width: 1)
-            InboxView().frame(width: 330)
+            if showsSidebar {
+                SidebarView().frame(width: 220).transition(.move(edge: .leading))
+                divider
+            }
+            if showsTasks {
+                InboxView().frame(width: 280).transition(.move(edge: .leading))
+                divider
+            }
+            VStack(spacing: 0) { PlanBar(); plan }.frame(minWidth: 510, maxWidth: .infinity)
         }
-        .frame(minWidth: 860, minHeight: 560)
+        .frame(minWidth: (showsSidebar ? 221 : 0) + (showsTasks ? 281 : 0) + 510, minHeight: 560)
         #endif
     }
 
-    private func plan(tray: Bool) -> some View {
-        ZStack {
-            switch planner.mode {
-            case .today: TodayView(showsTray: tray).transition(.opacity.combined(with: .scale(scale: 0.98)))
-            case .week: WeekView().overlay(alignment: .bottomTrailing) { AddButton() }.transition(.opacity.combined(with: .scale(scale: 0.98)))
-            case .month: MonthView().overlay(alignment: .bottomTrailing) { AddButton() }.transition(.opacity.combined(with: .scale(scale: 0.98)))
+    #if os(macOS)
+    private var divider: some View { Rectangle().fill(.hairline).frame(width: 1).ignoresSafeArea() }
+    #endif
+
+    private var plan: some View {
+        VStack(spacing: 0) {
+            ZStack {
+                switch planner.mode {
+                case .day: TodayView()
+                case .threeDay: DayColumns(days: planner.visibleDays)
+                case .week: WeekView()
+                case .month: MonthView()
+                }
             }
+            .transition(.opacity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay(alignment: .bottomTrailing) { AddButton() }
+            if !planner.proposal.isEmpty { ProposalBar().transition(.move(edge: .bottom).combined(with: .opacity)) }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay { Confetti(trigger: planner.celebrations, count: 90, speed: 420, gravity: 420, life: 2.2) }
     }
 
     @ViewBuilder private var toast: some View {
@@ -103,45 +126,12 @@ struct RootView: View {
     }
 }
 
-private struct PlanBar: View {
-    @Environment(Planner.self) private var planner
-    var body: some View {
-        HStack(spacing: 10) {
-            Picker("View", selection: Binding(get: { planner.mode }, set: { m in withAnimation(.snappy) { planner.mode = m } })) {
-                ForEach(PlanMode.allCases) { Text($0.rawValue).tag($0) }
-            }
-            .pickerStyle(.segmented).labelsHidden().frame(maxWidth: 240, alignment: .leading)
-            Spacer(minLength: 0)
-            if planner.mode != .today {
-                Text(planner.day.formatted(.dateTime.month(.abbreviated).year())).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
-            }
-            icon("chevron.left", "Earlier") { step(-1) }
-            if !Calendar.current.isDateInToday(planner.day) {
-                icon("smallcircle.filled.circle", "Go to today") { withAnimation(.snappy) { planner.day = Calendar.current.startOfDay(for: Date()) } }
-            }
-            icon("chevron.right", "Later") { step(1) }
-            #if os(iOS)
-            icon("gearshape", "Settings") { planner.panel = .settings }
-            #endif
-        }
-        .padding(.horizontal, 20).padding(.vertical, 10)
-    }
-    private func step(_ n: Int) {
-        let unit: Calendar.Component = planner.mode == .month ? .month : .day
-        withAnimation(.snappy) { planner.day = Calendar.current.date(byAdding: unit, value: planner.mode == .week ? n * 7 : n, to: planner.day) ?? planner.day }
-    }
-    private func icon(_ name: String, _ label: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: name).font(.body.weight(.medium)).frame(width: 30, height: 36).contentShape(Rectangle()) }
-            .buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel(label).help(label)
-    }
-}
-
 struct AddButton: View {
     @Environment(Planner.self) private var planner
     var body: some View {
         Button { Haptics.tap(); planner.panel = .quickAdd(nil) } label: {
             Image(systemName: "plus").font(.title2.weight(.semibold)).foregroundStyle(.white).frame(width: 56, height: 56)
-                .background(Color(hex: "D9482A"), in: Circle())
+                .background(Theme.solidAccent, in: Circle())
                 .shadow(color: .black.opacity(0.25), radius: 12, y: 5)
         }
         .buttonStyle(.plain).padding(20).accessibilityLabel("Add").accessibilityIdentifier("quick-add").help("Add (⌘K)")

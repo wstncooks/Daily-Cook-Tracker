@@ -52,6 +52,40 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(text("Buy shipping labels", app).exists)
     }
 
+    func testSuggestedPlanIsAddedOnlyWhenAccepted() {
+        let app = launch("today")
+        XCTAssertTrue(app.buttons["plan-day"].waitForExistence(timeout: 10))
+        app.buttons["plan-day"].tap()
+        XCTAssertTrue(app.buttons["accept-plan"].waitForExistence(timeout: 5))
+        app.buttons["Discard"].tap()
+        XCTAssertTrue(app.buttons["accept-plan"].waitForNonExistence(timeout: 5))
+        app.buttons["plan-day"].tap()
+        app.buttons["accept-plan"].tap()
+        XCTAssertTrue(text("to your calendar", app).waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["tray-Buy shipping labels"].firstMatch.waitForNonExistence(timeout: 5))
+    }
+
+    func testSwitchingViews() {
+        let app = launch("today")
+        for name in ["3 Days", "Week", "Month", "Day"] {
+            XCTAssertTrue(app.buttons["view-menu"].waitForExistence(timeout: 10))
+            app.buttons["view-menu"].tap()
+            XCTAssertTrue(app.buttons[name].waitForExistence(timeout: 5), name)
+            app.buttons[name].tap()
+        }
+        XCTAssertTrue(text("tasks done", app).waitForExistence(timeout: 5))
+    }
+
+    func testAddingFromTheTaskList() {
+        let app = launch("inbox")
+        let field = app.textFields["task-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        if app.buttons["Continue"].waitForExistence(timeout: 1) { app.buttons["Continue"].tap() }
+        field.typeText("Order tape tomorrow\n")
+        XCTAssertTrue(text("Order tape", app).waitForExistence(timeout: 5))
+    }
+
     func testMonthShowsEveryDay() {
         let app = launch("month")
         let cal = Calendar.current, month = cal.dateInterval(of: .month, for: Date())!

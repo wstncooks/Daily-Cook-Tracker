@@ -58,6 +58,12 @@ final class CoreTests: XCTestCase {
         XCTAssertNil(DayLayout.firstSlot(busy: busy, within: 480..<840, duration: 90))
     }
 
+    func testPlanFitsAroundEvents() {
+        let plan = DayLayout.plan([60, 30, 120, 30], busy: [600..<660], within: 545..<780)
+        XCTAssertEqual(plan, [660, 555, nil, 735])
+        XCTAssertEqual(DayLayout.plan([30], busy: [], within: 770..<780), [nil])
+    }
+
     func testStreak() {
         XCTAssertEqual(DayMath.streak(activeDays: ["2026-12-27", "2026-12-26", "2026-12-24"], today: now, cal), 2)
         XCTAssertEqual(DayMath.streak(activeDays: ["2026-12-28", "2026-12-27"], today: now, cal), 2)

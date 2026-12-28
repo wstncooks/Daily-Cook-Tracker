@@ -5,8 +5,16 @@ import SwiftUI
 import WidgetKit
 
 enum PlanMode: String, CaseIterable, Identifiable {
-    case today = "Today", week = "Week", month = "Month"
+    case day = "Day", threeDay = "3 Days", week = "Week", month = "Month"
     var id: String { rawValue }
+    var symbol: String {
+        switch self {
+        case .day: "rectangle.portrait"
+        case .threeDay: "rectangle.split.3x1"
+        case .week: "calendar.day.timeline.left"
+        case .month: "calendar"
+        }
+    }
 }
 
 enum DragItem { case task(TodoItem), event(EventItem) }
@@ -32,7 +40,13 @@ enum Panel: Identifiable {
 final class Planner {
     let container: ModelContainer
     let calendar: CalendarStore
-    var mode = PlanMode.today
+    #if os(macOS)
+    var mode = PlanMode.week
+    #else
+    var mode = PlanMode.day
+    #endif
+    /// Times suggested by `suggestPlan`, shown on the calendar but not saved.
+    var proposal: [Proposed] = []
     var day = Calendar.current.startOfDay(for: Date()) { didSet { calendar.show(day) } }
     var panel: Panel?
     var message: String?
@@ -61,6 +75,81 @@ final class Planner {
         })
         reconcile()
         publish()
+    }
+
+    // MARK: Moving around
+
+    /// The days on screen, first to last.
+    var visibleDays: [Date] {
+        let start = Calendar.current.startOfDay(for: day)
+        return switch mode {
+        case .day, .month: [start]
+        case .threeDay: (0..<3).map { DayMath.adding($0, to: start) }
+        case .week: DayMath.week(containing: start)
+        }
+    }
+
+    func step(_ n: Int) {
+        switch mode {
+        case .day: day = DayMath.adding(n, to: day)
+        case .threeDay: day = DayMath.adding(3 * n, to: day)
+        case .week: day = DayMath.adding(7 * n, to: day)
+        case .month: day = Calendar.current.date(byAdding: .month, value: n, to: day) ?? day
+        }
+    }
+
+    // MARK: Suggested plan
+
+    struct Proposed: Identifiable, Equatable {
+        var id: UUID
+        var title: String
+        var tint: Color
+        var start: Date
+        var minutes: Int
+    }
+
+    /// Finds times for up to five open tasks around what is already booked: due first, then by priority.
+    func suggestPlan() {
+        guard calendar.access == .granted else { message = CalendarError.noAccess.errorDescription; return }
+        let today = Calendar.current.startOfDay(for: Date()), first = max(Calendar.current.startOfDay(for: day), today)
+        let open = tasks.filter { !$0.isDone && $0.scheduledStart == nil }
+        guard !open.isEmpty else { message = "No open tasks to plan."; return }
+        let hours = (preferences?.dayStartHour ?? 8) * 60..<(preferences?.dayEndHour ?? 21) * 60
+        // Late in the evening the plan moves to tomorrow.
+        for d in [first, DayMath.adding(1, to: first)] {
+            let due = open.filter { $0.dueDate.map { $0 < DayMath.adding(1, to: d) } ?? false }
+            let rest = open.filter { t in !due.contains { $0.uuid == t.uuid } }
+            let queue = Array((Self.sorted(due) + Self.sorted(rest)).prefix(5))
+            let from = d == today ? max(hours.lowerBound, DayMath.minutes(Date(), on: d)) : hours.lowerBound
+            guard from < hours.upperBound else { continue }
+            let starts = DayLayout.plan(queue.map(\.durationMinutes), busy: blocks(on: d).map(\.minutes), within: from..<hours.upperBound)
+            let found = zip(queue, starts).compactMap { t, m in
+                m.map { Proposed(id: t.uuid, title: t.title, tint: t.category?.tint ?? Theme.accent, start: DayMath.date(minutes: $0, on: d), minutes: t.durationMinutes) }
+            }
+            guard !found.isEmpty else { continue }
+            Haptics.tap()
+            withAnimation(.snappy) {
+                proposal = found
+                if mode == .month { mode = .day }
+                if !visibleDays.contains(d) || mode == .day { day = d }
+            }
+            return
+        }
+        message = "Your open tasks don't fit today or tomorrow."
+    }
+
+    func acceptPlan() {
+        let plan = proposal
+        withAnimation(.snappy) { proposal = [] }
+        var added = 0
+        for p in plan {
+            // It may have been finished, scheduled or deleted since.
+            guard let t = tasks.first(where: { $0.uuid == p.id }), !t.isDone, t.scheduledStart == nil else { continue }
+            schedule(t, at: p.start)
+            if t.scheduledStart == nil { return }
+            added += 1
+        }
+        if added > 0 { message = "Added \(added) \(added == 1 ? "task" : "tasks") to your calendar" }
     }
 
     // MARK: Reading
@@ -171,7 +260,7 @@ final class Planner {
         draft.calendarID = draft.existing?.calendarID
         attempt {
             try calendar.save(draft, taskID: task.uuid)
-            withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { task.scheduledStart = start }
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { task.scheduledStart = start; proposal.removeAll { $0.id == task.uuid } }
             save(); Haptics.tap(); publish()
         }
     }

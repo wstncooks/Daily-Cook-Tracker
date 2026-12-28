@@ -33,7 +33,7 @@ struct QuickAddView: View {
                 }
                 .pickerStyle(.segmented).labelsHidden().frame(width: 150)
                 Spacer()
-                Button("Add", action: add).buttonStyle(.borderedProminent).tint(Color(hex: "D9482A")).disabled(e.title.isEmpty).accessibilityIdentifier("quick-add-save")
+                Button("Add", action: add).buttonStyle(.borderedProminent).tint(Theme.solidAccent).disabled(e.title.isEmpty).accessibilityIdentifier("quick-add-save")
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
@@ -64,7 +64,7 @@ struct QuickAddView: View {
             return e.startMinute.map { "\(day), \(DayMath.date(minutes: $0, on: d).formatted(date: .omitted, time: .shortened))" } ?? (e.kind == .event ? "\(day), all day" : day)
         }
         if let slot, e.kind == .task { return slot.formatted(date: .omitted, time: .shortened) }
-        return text.isEmpty ? nil : e.kind == .event ? "All day" : "Inbox"
+        return text.isEmpty ? nil : e.kind == .event ? "All day" : "No date"
     }
 
     private func add() {

@@ -21,6 +21,7 @@ To look around with made-up data, choose Product → Scheme → Edit Scheme → 
 - **Calendars** come from EventKit, so Google Calendar works once the account is added in iOS or macOS Settings.
 - **A scheduled task is a real event.** Its notes hold a `Dayflow task:` line that ties the two together on every device. Leave that line in place. Moving, renaming or deleting the event elsewhere updates the task.
 - **iCloud** syncs tasks through SwiftData. Calendar events are never copied into iCloud by Dayflow.
+- **Plan my day** suggests times for up to five open tasks around your events: due first, then by priority. Nothing reaches your calendar until you accept.
 - **Widgets** read a small file the app saves to a shared App Group folder, covering the next seven days.
 
 ## Put it on your devices
@@ -61,4 +62,4 @@ TestFlight builds use iCloud's Production database, which starts empty. Skip thi
 4. When processing finishes, open the **TestFlight** tab, create an internal testing group and add yourself.
 5. Install the TestFlight app on your iPhone, sign in and install Dayflow.
 6. For the Mac, choose *Any Mac* and archive again.
-7. Raise `CURRENT_PROJECT_VERSION` in `project.yml` and regenerate before each new upload.
+7. Raise `CURRENT_PROJECT_VERSION` in `Config/Dayflow.xcconfig` before each new upload.

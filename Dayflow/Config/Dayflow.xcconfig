@@ -4,3 +4,7 @@ DAYFLOW_BUNDLE_ID = com.wstncooks.dayflow
 
 // Optional: put your 10-character Apple Team ID here so it survives running xcodegen again.
 DEVELOPMENT_TEAM =
+
+// What the store shows, and the upload number. Raise the second one before every upload.
+MARKETING_VERSION = 1.0
+CURRENT_PROJECT_VERSION = 1
