@@ -18,6 +18,11 @@ extension ExpenseCategory: AppEnum {
     ]
 }
 
+enum IntentProblem: Error, CustomLocalizedStringResourceConvertible {
+    case locked
+    var localizedStringResource: LocalizedStringResource { "Open Dayflow and subscribe to log expenses." }
+}
+
 /// The action behind Back Tap. Shortcuts asks for whatever is left blank, over whichever app is open.
 struct LogExpenseIntent: AppIntent {
     static var title: LocalizedStringResource = "Log Expense"
@@ -35,6 +40,7 @@ struct LogExpenseIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard await Subscription.isActive() else { throw IntentProblem.locked }
         guard amount.isFinite, let cents = Money.cents(Decimal(amount)) else { throw $amount.needsValueError("Enter an amount above zero.") }
         let context = Storage.shared.mainContext
         context.insert(Expense(cents: cents, category: category, note: note ?? ""))

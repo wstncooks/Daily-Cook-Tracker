@@ -1,0 +1,33 @@
+{
+  "identifier" : "D4F10A01",
+  "nonRenewingSubscriptions" : [],
+  "products" : [],
+  "settings" : { "_locale" : "en_US", "_storefront" : "USA" },
+  "subscriptionGroups" : [
+    {
+      "id" : "21500001",
+      "localizations" : [],
+      "name" : "Dayflow",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "4.00",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6500000001",
+          "introductoryOffer" : null,
+          "localizations" : [
+            { "description" : "Full access on iPhone and Mac", "displayName" : "Dayflow Monthly", "locale" : "en_US" }
+          ],
+          "productID" : "com.wstncooks.dayflow.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Dayflow Monthly",
+          "subscriptionGroupID" : "21500001",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version" : { "major" : 3, "minor" : 0 }
+}

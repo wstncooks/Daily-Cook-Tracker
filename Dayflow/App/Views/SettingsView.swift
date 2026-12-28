@@ -41,6 +41,13 @@ struct SettingsForm: View {
         #if os(iOS)
         Section("Money") { Button("Log expenses with Back Tap") { planner.panel = .backTap } }
         #endif
+        if Subscription.needsPurchase {
+            Section("Subscription") {
+                Link("Manage subscription", destination: Links.manage)
+                Link("Privacy", destination: Links.privacy)
+                Link("Terms", destination: Links.terms)
+            }
+        }
         Section("Reminders") {
             Toggle("Upcoming events", isOn: bind(\.remindEvents, true))
             Toggle("Tasks", isOn: bind(\.remindTasks, true))

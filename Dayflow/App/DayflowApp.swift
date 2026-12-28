@@ -28,7 +28,7 @@ struct DayflowApp: App {
         #endif
     }
 
-    private var root: some View { RootView().environment(planner).modelContainer(planner.container) }
+    private var root: some View { Gate { RootView() }.environment(planner).modelContainer(planner.container) }
 
     @CommandsBuilder private var commands: some Commands {
         CommandGroup(replacing: .newItem) {

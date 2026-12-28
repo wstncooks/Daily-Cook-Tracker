@@ -7,6 +7,8 @@ import SwiftUI
 @MainActor
 enum Demo {
     nonisolated static var isOn: Bool { ProcessInfo.processInfo.arguments.contains("-demo") }
+    /// Adding `-purchase YES` keeps the subscription screen in front of the sample data.
+    nonisolated static var testsPurchase: Bool { ProcessInfo.processInfo.arguments.contains("-purchase") }
     nonisolated static var screen: String? { UserDefaults.standard.string(forKey: "screen") }
 
     static func planner() -> Planner {

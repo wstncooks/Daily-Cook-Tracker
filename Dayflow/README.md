@@ -59,7 +59,18 @@ TestFlight builds use iCloud's Production database, which starts empty. Skip thi
 2. At icloud.developer.apple.com, open CloudKit Database, choose your container, then **Deploy Schema Changes**.
 3. Repeat both steps whenever `App/Models` changes.
 
-### 4. TestFlight
+### 4. The subscription
+
+Dayflow opens with one $4.00 monthly subscription. A purchase on iPhone also opens the Mac app. Running from Xcode uses the test store in `Config/Dayflow.storekit`, so nothing is charged.
+
+1. In App Store Connect, open Business and accept the **Paid Apps** agreement, with your bank and tax details. Prices don't load without it.
+2. Create the app first (step 5.1), then open it and choose **Subscriptions**. Create a group called Dayflow.
+3. Add a subscription with the product ID `com.wstncooks.dayflow.monthly`, a length of 1 month and a price of $4.00. The ID must match exactly.
+4. Fill in its display name, description and review screenshot (`Screenshots/iphone-paywall-dark.jpg` works).
+5. For the App Store release, select the subscription on the version page so both are reviewed together. TestFlight doesn't need this, and testers are never charged.
+6. Use `PRIVACY.md` as the privacy policy address. If this repository becomes private, put the page somewhere public and change `Links.privacy` in `App/Views/PaywallView.swift`.
+
+### 5. TestFlight
 
 1. At appstoreconnect.apple.com, choose Apps → **+** → New App. Tick iOS and macOS, and pick your bundle identifier. If the name Dayflow is taken, choose another; it only affects the store listing.
 2. In Xcode, choose *Any iOS Device* at the top, then Product → **Archive**.
@@ -68,3 +79,7 @@ TestFlight builds use iCloud's Production database, which starts empty. Skip thi
 5. Install the TestFlight app on your iPhone, sign in and install Dayflow.
 6. For the Mac, choose *Any Mac* and archive again.
 7. Raise `CURRENT_PROJECT_VERSION` in `Config/Dayflow.xcconfig` before each new upload.
+
+## The Mac download
+
+Each GitHub Actions run makes `Dayflow-Mac.zip`, under Artifacts. It is fully open, because App Store payments only work in apps from the App Store or TestFlight. It isn't signed by a registered developer, so the first launch needs System Settings → Privacy & Security → **Open Anyway**, and iCloud sync and widgets are off: tasks, notes and expenses stay on that Mac. Calendars still sync through the Mac's own accounts. For a synced Mac app, use TestFlight.

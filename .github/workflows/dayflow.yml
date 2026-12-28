@@ -44,6 +44,23 @@ jobs:
           dest='generic/platform=${{ matrix.name }}'
           xcodebuild archive -project Dayflow.xcodeproj -scheme Dayflow -destination "$dest" -archivePath build/Dayflow.xcarchive -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a build.log | grep -E '(error|warning):|\*\* ' | sort -u || { tail -40 build.log; exit 1; }
           /usr/libexec/PlistBuddy -c 'Print ApplicationProperties' build/Dayflow.xcarchive/Info.plist | sed 's/^/CHECK archive/'
+      - name: Mac download
+        if: matrix.name == 'macOS'
+        run: |
+          set -o pipefail
+          xcodebuild build -project Dayflow.xcodeproj -scheme Dayflow -configuration Release -destination 'generic/platform=macOS' -derivedDataPath direct CODE_SIGNING_ALLOWED=NO 'SWIFT_ACTIVE_COMPILATION_CONDITIONS=DIRECT_DOWNLOAD' 2>&1 | tee -a build.log | grep -E '(error|warning):|\*\* ' | sort -u || { tail -40 build.log; exit 1; }
+          app=direct/Build/Products/Release/Dayflow.app
+          rm -rf "$app/Contents/PlugIns"
+          /usr/libexec/PlistBuddy -c 'Delete :DayflowAppGroup' "$app/Contents/Info.plist"
+          codesign --force --sign - --options runtime --entitlements Config/Download.entitlements "$app"
+          codesign --verify --strict --verbose=2 "$app"; lipo -archs "$app/Contents/MacOS/Dayflow" | sed 's/^/CHECK download archs /'
+          open -n "$app"; sleep 8
+          pgrep -x Dayflow >/dev/null && echo "CHECK download opens"
+          mkdir -p shots; screencapture -x shots/mac-download.png || true; pkill -x Dayflow
+          ditto -c -k --keepParent "$app" Dayflow-Mac.zip; ls -l Dayflow-Mac.zip | sed 's/^/CHECK /'
+      - uses: actions/upload-artifact@v4
+        if: matrix.name == 'macOS'
+        with: {name: Dayflow-Mac, path: Dayflow/Dayflow-Mac.zip, retention-days: 90}
       - name: Unit tests
         if: matrix.name == 'macOS'
         run: |
@@ -67,6 +84,7 @@ jobs:
           shot today dark
           for s in money expense progress focus note three plan week month inbox add task settings complete; do shot $s dark; done
           for s in today inbox money three; do shot $s light; done
+          xcrun simctl launch --terminate-running-process "$id" "$app" -demo YES -purchase YES -look dark; sleep 6; xcrun simctl io "$id" screenshot shots/iphone-paywall-dark.png
       - name: Mac screenshots
         if: matrix.name == 'macOS'
         continue-on-error: true

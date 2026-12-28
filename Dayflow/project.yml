@@ -86,7 +86,9 @@ targets:
   DayflowUITests:
     type: bundle.ui-testing
     platform: iOS
-    sources: [UITests]
+    sources:
+      - UITests
+      - {path: Config/Dayflow.storekit, buildPhase: resources}
     dependencies: [{target: Dayflow}]
     settings:
       base:
@@ -99,6 +101,6 @@ schemes:
     test: {config: Debug, targets: [DayflowUITests]}
   Dayflow:
     build: {targets: {Dayflow: all, DayflowTests: [test]}}
-    run: {config: Debug}
+    run: {config: Debug, storeKitConfiguration: Config/Dayflow.storekit}
     test: {config: Debug, targets: [DayflowTests]}
     archive: {config: Release}
