@@ -1,6 +1,6 @@
 import Foundation
 
-enum ExpenseCategory: String, CaseIterable, Identifiable {
+enum ExpenseCategory: String, CaseIterable, Identifiable, Sendable {
     case groceries, dining, transport, home, bills, shopping, health, fun, travel, business, other
     var id: String { rawValue }
     var label: String { rawValue.capitalized }

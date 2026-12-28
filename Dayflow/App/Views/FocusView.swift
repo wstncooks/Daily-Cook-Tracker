@@ -98,10 +98,13 @@ private struct JotField: View {
     @Bindable var task: TodoItem
     @Environment(Planner.self) private var planner
     @State private var before: String?
+    @FocusState private var focused: Bool
     var body: some View {
         TextField("Jot a note", text: $task.notes, axis: .vertical).textFieldStyle(.plain).font(.subheadline).lineLimit(1...4)
             .padding(12).background(.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .onAppear { before = task.notes }
+            .focused($focused)
+            // The Mac puts the cursor in the first field it finds, selecting the note.
+            .onAppear { before = task.notes; DispatchQueue.main.async { focused = false } }
             .onDisappear { if !task.isDeleted, task.modelContext != nil { planner.finishEditing(task, notesBefore: before) } }
     }
 }

@@ -34,6 +34,7 @@ struct SuccessView: View {
             .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 40)
             .frame(maxWidth: 620).frame(maxWidth: .infinity)
         }
+        .scrollIndicators(.never)
     }
 
     private func level(_ s: Scoreboard) -> some View {
@@ -67,7 +68,7 @@ struct SuccessView: View {
                 }
             }
             HStack(alignment: .top) {
-                stat("\(s.tasksThisWeek)", "tasks, \(s.tasksLastWeek) the week before")
+                stat("\(s.tasksThisWeek)", s.tasksLastWeek > 0 ? "tasks, \(s.tasksLastWeek) the week before" : "tasks this week")
                 stat(DayMath.durationLabel(s.focusThisWeek), "of focus")
                 stat("\(s.bestStreak)", s.bestStreak == 1 ? "day, best streak" : "days, best streak")
             }
@@ -116,7 +117,7 @@ struct QuestList: View {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 8) {
                         Image(systemName: done ? "checkmark.circle.fill" : q.symbol).foregroundStyle(done ? Theme.accent : .secondary).frame(width: 20)
-                        Text(q.title).lineLimit(1).minimumScaleFactor(0.85).foregroundStyle(done ? .secondary : .primary)
+                        Text(q.title).lineLimit(1).foregroundStyle(done ? .secondary : .primary)
                         Spacer(minLength: 4)
                         Text(done ? "+\(Scoring.questBonus)" : "\(value)/\(q.target)").monospacedDigit().foregroundStyle(done ? Theme.accent : .secondary)
                     }

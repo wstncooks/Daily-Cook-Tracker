@@ -24,9 +24,9 @@ struct MoneyView: View {
             bar(listed)
             #if os(macOS)
             HStack(alignment: .top, spacing: 0) {
-                ScrollView { overview(report).padding(16) }.frame(width: 400)
+                ScrollView { overview(report).padding(16) }.scrollIndicators(.never).frame(width: 400)
                 Rectangle().fill(.hairline).frame(width: 1)
-                ScrollView { list(listed).padding(16) }.frame(maxWidth: .infinity)
+                ScrollView { list(listed).padding(16) }.scrollIndicators(.never).frame(maxWidth: .infinity)
             }
             #else
             ScrollView {

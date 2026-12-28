@@ -70,7 +70,8 @@ struct SidebarView: View {
                 }
                 MiniMonth { planner.section = .calendar }
                 progress
-                CalendarAccessCard()
+                // The other views show this above the calendar.
+                if planner.mode == .month { CalendarAccessCard() }
                 ForEach(accounts, id: \.self) { account in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(account.isEmpty ? "Calendars" : account).font(.caption.weight(.semibold)).foregroundStyle(.secondary).padding(.bottom, 4)

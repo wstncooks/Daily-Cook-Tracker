@@ -37,7 +37,7 @@ enum Quest: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .tasks: "Finish 3 tasks"
-        case .priority: "Finish a high-priority task"
+        case .priority: "High-priority task"
         case .focus: "Focus for 25 minutes"
         }
     }
