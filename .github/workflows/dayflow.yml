@@ -22,6 +22,7 @@ jobs:
           - {name: Pictures, destination: "generic/platform=iOS Simulator"}
           - {name: Tests 1, shard: 0, destination: "generic/platform=iOS Simulator"}
           - {name: Tests 2, shard: 1, destination: "generic/platform=iOS Simulator"}
+          - {name: Purchase, destination: "generic/platform=iOS Simulator"}
     steps:
       - uses: actions/checkout@v4
       - name: Generate project
@@ -84,9 +85,24 @@ jobs:
         run: |
           set -o pipefail
           id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k,v in sorted(d.items()) if 'iOS' in k for x in v if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'Max' not in x['name']][-1])")
-          only=$(awk '/^final class/{c=$3; sub(":","",c)} /func test/{split($2,n,"("); print c "/" n[1]}' UITests/*.swift | awk 'NR%2==${{ matrix.shard }}{print "-only-testing:DayflowUITests/" $0}')
+          only=$(awk '/^final class/{c=$3; sub(":","",c)} /func test/{split($2,n,"("); print c "/" n[1]}' UITests/FlowTests.swift | awk 'NR%2==${{ matrix.shard }}{print "-only-testing:DayflowUITests/" $0}')
           echo "$only"
           xcodebuild test -project Dayflow.xcodeproj -scheme DayflowUITests $only -destination "id=$id" -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a build.log | grep -E 'error:|Test Case.*(passed|failed)|Executed|\*\* '
+      - name: Purchase test
+        if: matrix.name == 'Purchase'
+        timeout-minutes: 25
+        run: |
+          set -o pipefail
+          # Apple's test store doesn't start in the iOS 26.3 to 26.5 simulators (FB22237318).
+          set -- $(xcrun simctl list -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin); v=lambda r: tuple(map(int,r['version'].split('.')))
+          rs=[r for r in d['runtimes'] if r['isAvailable'] and r.get('platform','iOS')=='iOS' and (17,)<=v(r)<(26,3)]
+          r=max(rs,key=v); t=[x['identifier'] for x in r['supportedDeviceTypes'] if 'iPhone' in x['name'] and 'Pro' in x['name'] and 'Max' not in x['name']][-1]
+          print(r['identifier'],t)")
+          echo "CHECK using $*"
+          id=$(xcrun simctl create Purchase "$2" "$1")
+          xcodebuild test -project Dayflow.xcodeproj -scheme DayflowUITests -only-testing:DayflowUITests/PurchaseTests -destination "id=$id" -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a build.log | grep -E 'error:|Test Case.*(passed|failed)|Executed|\*\* '
       - name: iPhone screenshots
         if: matrix.name == 'Pictures'
         timeout-minutes: 25
