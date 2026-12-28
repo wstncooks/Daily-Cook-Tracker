@@ -103,6 +103,9 @@ jobs:
           echo "CHECK using $*"
           id=$(xcrun simctl create Purchase "$2" "$1")
           xcodebuild test -project Dayflow.xcodeproj -scheme DayflowUITests -only-testing:DayflowUITests/PurchaseTests -destination "id=$id" -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a build.log | grep -E 'error:|Test Case.*(passed|failed)|Executed|\*\* '
+      - name: Trial screen picture
+        if: matrix.name == 'Purchase'
+        run: mkdir -p shots; cp /tmp/dayflow-paywall.png shots/iphone-paywall-dark.png || echo 'CHECK no trial picture'
       - name: iPhone screenshots
         if: matrix.name == 'Pictures'
         timeout-minutes: 25
@@ -121,7 +124,6 @@ jobs:
           shot today dark
           for s in money expense progress focus note three plan week month inbox add task settings complete; do shot $s dark; done
           for s in today inbox money three; do shot $s light; done
-          lim 90 xcrun simctl launch --terminate-running-process "$id" "$app" -demo YES -purchase YES -look dark; sleep 6; lim 60 xcrun simctl io "$id" screenshot shots/iphone-paywall-dark.png
       - name: Mac screenshots
         if: matrix.name == 'macOS'
         continue-on-error: true
@@ -158,7 +160,7 @@ jobs:
           sudo apt-get install -y imagemagick >/dev/null
           cp -r /tmp/art/Pictures/Dayflow.xcodeproj /tmp/art/Pictures/App /tmp/art/Pictures/Widgets .
           mkdir -p Screenshots
-          for f in /tmp/art/Pictures/shots/*.png; do convert "$f" -resize 600x -quality 88 "Screenshots/$(basename "$f" .png).jpg"; done
+          for f in /tmp/art/Pictures/shots/*.png /tmp/art/Purchase/shots/*.png; do [ -e "$f" ] || continue; convert "$f" -resize 600x -quality 88 "Screenshots/$(basename "$f" .png).jpg"; done
           for f in /tmp/art/macOS/shots/*.png; do convert "$f" -resize 1400x -quality 88 "Screenshots/$(basename "$f" .png).jpg"; done
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A . && git commit -m "Add generated Dayflow project and screenshots" && git push origin HEAD:${{ github.ref_name }}

@@ -39,13 +39,13 @@ struct SettingsForm: View {
             #endif
         }
         #if os(iOS)
-        Section("Money") { Button("Log expenses with Back Tap") { planner.panel = .backTap } }
+        Section("Money") { Button("Log expenses with Back Tap") { planner.panel = .backTap }.foregroundStyle(Theme.accent) }
         #endif
         if Subscription.needsPurchase {
             Section("Subscription") {
-                Link("Manage subscription", destination: Links.manage)
-                Link("Privacy", destination: Links.privacy)
-                Link("Terms", destination: Links.terms)
+                Link("Manage subscription", destination: Links.manage).foregroundStyle(Theme.accent)
+                Link("Privacy", destination: Links.privacy).foregroundStyle(Theme.accent)
+                Link("Terms", destination: Links.terms).foregroundStyle(Theme.accent)
             }
         }
         Section("Reminders") {
@@ -55,7 +55,7 @@ struct SettingsForm: View {
                 Text("At the start").tag(0)
                 ForEach([5, 10, 15, 30, 60], id: \.self) { Text("\(DayMath.durationLabel($0)) before").tag($0) }
             }
-            Button("Allow notifications") { Task { if await planner.reminders.requestAccess() { planner.publish() } else { openSystemSettings() } } }
+            Button("Allow notifications") { Task { if await planner.reminders.requestAccess() { planner.publish() } else { openSystemSettings() } } }.foregroundStyle(Theme.accent)
         }
         Section {
             Picker("Day starts", selection: bind(\.dayStartHour, 8)) { ForEach(4..<13, id: \.self) { Text(hour($0)).tag($0) } }

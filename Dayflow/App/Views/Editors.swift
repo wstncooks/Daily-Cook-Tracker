@@ -42,13 +42,13 @@ struct TaskEditor: View {
                     }))
                 }
             }
-            Section { Button("Start a focus session") { planner.panel = .focus(task) } }
+            Section { Button("Start a focus session") { planner.panel = .focus(task) }.foregroundStyle(Theme.accent) }
             Section {
                 if let start = task.scheduledStart {
                     DatePicker("Scheduled", selection: Binding(get: { start }, set: { planner.schedule(task, at: $0) }))
-                    Button("Remove from calendar") { planner.unschedule(task) }
+                    Button("Remove from calendar") { planner.unschedule(task) }.foregroundStyle(Theme.accent)
                 } else {
-                    Button("Schedule in the next open slot") { planner.scheduleNext(task) }
+                    Button("Schedule in the next open slot") { planner.scheduleNext(task) }.foregroundStyle(Theme.accent)
                 }
             } footer: { Text("A scheduled task is a real event on your calendar.") }
             Section {

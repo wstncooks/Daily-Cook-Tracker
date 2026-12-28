@@ -422,7 +422,7 @@ struct BackTapGuide: View {
                 ForEach(Array(steps.enumerated()), id: \.offset) { i, s in
                     HStack(alignment: .firstTextBaseline, spacing: 12) { Text("\(i + 1)").font(.headline).monospacedDigit().foregroundStyle(.secondary); Text(s) }
                 }
-                Button("Open Shortcuts") { if let u = URL(string: "shortcuts://create-shortcut") { UIApplication.shared.open(u) } }
+                Button("Open Shortcuts") { if let u = URL(string: "shortcuts://create-shortcut") { UIApplication.shared.open(u) } }.foregroundStyle(Theme.accent)
             } header: { Text("Log an expense by double-tapping the back of your iPhone") } footer: { Text("Works while your iPhone is unlocked, over any app.") }
         }
     }

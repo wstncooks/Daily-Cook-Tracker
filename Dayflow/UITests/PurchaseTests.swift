@@ -11,7 +11,7 @@ final class PurchaseTests: XCTestCase {
         store.disableDialogs = true
         store.clearTransactions()
         let app = XCUIApplication()
-        app.launchArguments = ["-demo", "YES", "-screen", "today", "-purchase", "YES"]
+        app.launchArguments = ["-demo", "YES", "-screen", "today", "-purchase", "YES", "-look", "dark"]
         app.launch()
         let subscribe = app.buttons["subscribe"]
         XCTAssertTrue(subscribe.waitForExistence(timeout: 10))
@@ -21,6 +21,8 @@ final class PurchaseTests: XCTestCase {
             XCTFail("No trial offered. On screen: " + app.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: " | ") + " | button: " + subscribe.label)
         }
         XCTAssertTrue(app.staticTexts["trial-terms"].label.contains("$4.00"), "The price after the trial must be shown")
+        // The build copies this picture out; it is the only place the real offer shows.
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "/tmp/dayflow-paywall.png"))
         subscribe.tap()
         XCTAssertTrue(app.buttons["plan-day"].waitForExistence(timeout: 15))
         store.clearTransactions()
