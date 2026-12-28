@@ -89,17 +89,25 @@ jobs:
           xcodebuild test -project Dayflow.xcodeproj -scheme DayflowUITests $only -destination "id=$id" -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a build.log | grep -E 'error:|Test Case.*(passed|failed)|Executed|\*\* '
       - name: iPhone screenshots
         if: matrix.name == 'Pictures'
+        timeout-minutes: 7
         run: |
           mkdir -p shots
+          # Nothing here may wait for ever: a stuck call is cut off and reported.
+          lim() { perl -e 'alarm shift; exec @ARGV' "$@" || echo "CHECK $(date +%T) gave up after $1s: ${*:2:4}"; }
           id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k,v in sorted(d.items()) if 'iOS' in k for x in v if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'Max' not in x['name']][-1])")
-          xcrun simctl bootstatus "$id" -b >/dev/null
-          xcrun simctl install "$id" build/Build/Products/Debug-iphonesimulator/Dayflow.app
+          lim 150 xcrun simctl bootstatus "$id" -b >/dev/null; echo "CHECK $(date +%T) booted"
+          lim 60 xcrun simctl install "$id" build/Build/Products/Debug-iphonesimulator/Dayflow.app
           app=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' build/Build/Products/Debug-iphonesimulator/Dayflow.app/Info.plist)
-          shot() { xcrun simctl launch --terminate-running-process "$id" "$app" -demo YES -screen "$1" -look "$2"; sleep 6; xcrun simctl io "$id" screenshot "shots/iphone-$1-$2.png"; }
+          shot() {
+            lim 20 xcrun simctl launch --terminate-running-process "$id" "$app" -demo YES -screen "$1" -look "$2" >/dev/null; sleep 4
+            pid=$(pgrep -f 'Dayflow.app/Dayflow' | tail -1); cpu=$(ps -o %cpu= -p "$pid"); echo "CHECK $(date +%T) $1 $2 cpu $cpu"
+            if [ "${cpu%%.*}" -gt 60 ] && [ ! -f sampled ]; then touch sampled; sample "$pid" 2 -file shots/sample.txt >/dev/null 2>&1; grep -E 'Dayflow|SwiftUI|AttributeGraph' shots/sample.txt | head -70 | cut -c1-200 | sed 's/^/CHECK sample /'; fi
+            lim 20 xcrun simctl io "$id" screenshot "shots/iphone-$1-$2.png" >/dev/null 2>&1
+          }
           shot today dark
           for s in money expense progress focus note three plan week month inbox add task settings complete; do shot $s dark; done
           for s in today inbox money three; do shot $s light; done
-          xcrun simctl launch --terminate-running-process "$id" "$app" -demo YES -purchase YES -look dark; sleep 6; xcrun simctl io "$id" screenshot shots/iphone-paywall-dark.png
+          lim 20 xcrun simctl launch --terminate-running-process "$id" "$app" -demo YES -purchase YES -look dark; sleep 6; lim 20 xcrun simctl io "$id" screenshot shots/iphone-paywall-dark.png
       - name: Mac screenshots
         if: matrix.name == 'macOS'
         continue-on-error: true
