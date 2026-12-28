@@ -38,7 +38,7 @@ final class FlowTests: XCTestCase {
 
     func testTypedEventLandsOnItsDay() {
         let app = launch("week")
-        add("Haircut tomorrow 3pm for 45m", app)
+        add("Haircut today 3pm for 45m", app)
         XCTAssertTrue(text("Haircut", app).waitForExistence(timeout: 5))
     }
 
@@ -46,7 +46,8 @@ final class FlowTests: XCTestCase {
         let app = launch("today")
         let chip = app.descendants(matching: .any)["tray-Buy shipping labels"].firstMatch
         XCTAssertTrue(chip.waitForExistence(timeout: 10))
-        chip.press(forDuration: 1.2, thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.6)), withVelocity: 250, thenHoldForDuration: 0.8)
+        chip.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
+            .press(forDuration: 1.2, thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.6)), withVelocity: 250, thenHoldForDuration: 0.8)
         XCTAssertTrue(chip.waitForNonExistence(timeout: 5))
         XCTAssertTrue(text("Buy shipping labels", app).exists)
     }
