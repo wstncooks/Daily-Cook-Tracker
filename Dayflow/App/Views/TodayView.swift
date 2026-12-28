@@ -102,7 +102,7 @@ struct AllDayRow: View {
     var body: some View {
         let events = planner.calendar.events(on: day).filter(\.isAllDay)
         if !events.isEmpty {
-            ScrollView(.horizontal, showsIndicators: false) {
+            SideScroll {
                 HStack { ForEach(events) { e in
                     Button { planner.panel = .event(EventDraft(e)) } label: { Chip(text: e.title, symbol: "sun.max.fill", tint: Color(hex: e.tint)) }.buttonStyle(.plain)
                 } }

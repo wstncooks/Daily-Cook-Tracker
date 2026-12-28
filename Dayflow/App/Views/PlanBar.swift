@@ -26,7 +26,7 @@ struct PlanBar: View {
             icon("chevron.right", "Later") { step(1) }
             Text(title).font(.title3.weight(.semibold)).lineLimit(1).fixedSize()
             Spacer(minLength: 8)
-            if size == .small { icon("wand.and.stars", "Plan my day") { planner.suggestPlan() } } else { planButton }
+            if size == .small { icon("sparkles", "Plan my day") { planner.suggestPlan() } } else { planButton }
             if size == .full { modePicker.frame(width: 260) } else { modeMenu }
         }
     }
@@ -34,7 +34,7 @@ struct PlanBar: View {
         Picker("View", selection: mode) { ForEach(PlanMode.allCases) { Text($0.rawValue).tag($0) } }.pickerStyle(.segmented).labelsHidden()
     }
     private var planButton: some View {
-        Button { planner.suggestPlan() } label: { Label("Plan my day", systemImage: "wand.and.stars").font(.subheadline.weight(.semibold)).lineLimit(1).fixedSize() }
+        Button { planner.suggestPlan() } label: { Label("Plan my day", systemImage: "sparkles").font(.subheadline.weight(.semibold)).lineLimit(1).fixedSize() }
             .buttonStyle(.plain).padding(.horizontal, 12).frame(height: 28)
             .foregroundStyle(Theme.accent).background(Theme.accent.opacity(0.13), in: Capsule())
             .help("Suggest times for your open tasks").accessibilityIdentifier("plan-day")
@@ -57,7 +57,7 @@ struct PlanBar: View {
                 icon("chevron.left", "Earlier") { step(-1) }
                 icon("chevron.right", "Later") { step(1) }
                 if !planner.visibleDays.contains(Calendar.current.startOfDay(for: Date())) { todayButton }
-                icon("wand.and.stars", "Plan my day") { planner.suggestPlan() }.accessibilityIdentifier("plan-day")
+                icon("sparkles", "Plan my day") { planner.suggestPlan() }.accessibilityIdentifier("plan-day")
                 modeMenu
             }
             .padding(.leading, 20).padding(.trailing, 10)
@@ -178,8 +178,8 @@ struct ProposalBar: View {
                 Text("\(n) \(n == 1 ? "task" : "tasks"), \(DayMath.durationLabel(minutes))").font(.caption).foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
-            Button("Discard") { withAnimation(.snappy) { planner.proposal = [] } }.buttonStyle(.bordered)
-            Button("Add to calendar") { planner.acceptPlan() }.buttonStyle(.borderedProminent).tint(Theme.solidAccent).accessibilityIdentifier("accept-plan")
+            Button("Discard") { withAnimation(.snappy) { planner.proposal = [] } }.buttonStyle(.plain).foregroundStyle(.secondary).padding(.horizontal, 8).frame(minHeight: 34).fixedSize()
+            Button("Add to calendar") { planner.acceptPlan() }.fixedSize().buttonStyle(.borderedProminent).tint(Theme.solidAccent).accessibilityIdentifier("accept-plan")
         }
         .lineLimit(1)
         .padding(.horizontal, 20).padding(.vertical, 12)

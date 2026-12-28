@@ -35,7 +35,7 @@ struct QuickAddView: View {
                 Spacer()
                 Button("Add", action: add).buttonStyle(.borderedProminent).tint(Theme.solidAccent).disabled(e.title.isEmpty).accessibilityIdentifier("quick-add-save")
             }
-            ScrollView(.horizontal, showsIndicators: false) {
+            SideScroll {
                 HStack(spacing: 6) {
                     if let label = when(e) { Chip(text: label, symbol: "calendar", tint: Theme.accent) }
                     if e.startMinute != nil || e.duration != nil { Chip(text: DayMath.durationLabel(e.duration ?? (e.kind == .event ? 60 : 30)), symbol: "clock") }

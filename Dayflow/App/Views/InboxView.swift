@@ -79,7 +79,7 @@ struct InboxView: View {
                 #endif
                 addField
                 if used.count > 1 {
-                    ScrollView(.horizontal, showsIndicators: false) {
+                    SideScroll {
                         HStack(spacing: 6) {
                             filter(nil, "All", .primary)
                             ForEach(used) { filter($0, $0.label, $0.tint) }
@@ -104,7 +104,7 @@ struct InboxView: View {
             .padding(.horizontal, sidePadding).padding(.top, 10).padding(.bottom, 96)
         }
         #if os(macOS)
-        .scrollIndicators(.hidden)
+        .scrollIndicators(.never)
         #endif
     }
 
@@ -164,7 +164,7 @@ struct InboxTray: View {
     var body: some View {
         let open = Planner.sorted(tasks.filter { $0.scheduledStart == nil && !$0.isDone })
         if !open.isEmpty {
-            ScrollView(.horizontal, showsIndicators: false) {
+            SideScroll {
                 HStack(spacing: 8) {
                     ForEach(open) { t in
                         HStack(spacing: 8) {

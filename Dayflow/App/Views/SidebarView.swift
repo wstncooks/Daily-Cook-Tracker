@@ -75,7 +75,7 @@ struct SidebarView: View {
             }
             .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 24)
         }
-        .scrollIndicators(.hidden)
+        .scrollIndicators(.never)
         .background(.sidebar)
     }
 

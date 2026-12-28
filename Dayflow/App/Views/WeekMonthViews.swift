@@ -71,7 +71,7 @@ struct DayColumns: View {
                     }
                     .padding(.top, 10).padding(.bottom, 90)
                 }
-                .scrollIndicators(.hidden)
+                .scrollIndicators(.never)
                 .onAppear { scroll(proxy) }
                 .onChange(of: planner.proposal.first?.id) { _, id in if id != nil { scroll(proxy) } }
             }

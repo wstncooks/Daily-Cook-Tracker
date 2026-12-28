@@ -103,3 +103,9 @@ struct Chip: View {
         .background(tint.opacity(0.14), in: Capsule())
     }
 }
+
+/// A sideways row that never shows a scroll bar, even with a mouse attached.
+struct SideScroll<Content: View>: View {
+    @ViewBuilder var content: Content
+    var body: some View { ScrollView(.horizontal) { content }.scrollIndicators(.never) }
+}
