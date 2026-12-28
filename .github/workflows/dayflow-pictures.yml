@@ -13,8 +13,11 @@ jobs:
         with: {ref: "${{ github.ref_name }}"}
       - env: {GH_TOKEN: "${{ github.token }}"}
         run: |
-          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/dayflow.yml/runs?per_page=1" --jq '.workflow_runs[0].id')
-          for n in macOS Pictures; do gh run download "$run" -n $n -D /tmp/art/$n || echo "no $n yet"; done
+          # The newest of each, even from a build that is still going or was stopped.
+          for n in macOS Pictures; do
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$n&per_page=1" --jq '.artifacts[0].workflow_run.id')
+            gh run download "$run" -n $n -D /tmp/art/$n || echo "no $n yet"
+          done
           which convert || sudo apt-get install -y imagemagick >/dev/null
           cd Dayflow; mkdir -p Screenshots
           src=/tmp/art/Pictures; [ -d $src ] || src=/tmp/art/macOS
