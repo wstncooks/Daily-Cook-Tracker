@@ -9,4 +9,11 @@ for (const [x, h, m, d] of [[{}, 9, 45], [{}, 10, 0], [{}, 12, 6], [{}, 17, 0], 
 assert(v({}, 10, 5).ticket && v({}, 12, 0).ticket, 'first and last allowed candles');
 assert(B.shouldLook(at(9, 35)) && !B.shouldLook(at(9, 30)) && !B.shouldLook(at(12, 5)) && B.shouldLook(at(12, 5), true) && !B.shouldLook(at(10, 0, 20), true));
 const [w, h] = B.fitSize(3840, 2160); assert(Math.ceil(w / 28) * Math.ceil(h / 28) <= 4784 && w > 2000); assert.deepEqual(B.fitSize(1920, 1080, 1568, 1568), [1456, 819]); assert.deepEqual(B.fitSize(1075, 1520, 1568, 1568), [924, 1307]);
+// The practice chart must take exactly the trades the backtest takes.
+require('./plan.js');
+const { Engine: E, Plan: P } = globalThis; let seed = 7; const rnd = () => (seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 2 ** 32;
+const bars = []; let p = 100; for (let t = Date.UTC(2026, 1, 2), i = 0; i < 288 * 90; i++, t += P.M5) { const k = p; let hi = p, lo = p; for (let j = 0; j < 20; j++) { p *= 1 + (rnd() - 0.5) * 0.0012; hi = Math.max(hi, p); lo = Math.min(lo, p); } bars.push({ t, o: k, h: hi, l: lo, c: p, v: 1 }); }
+const want = E.run(E.prepare(bars), 'orb', { rr: 3, cost: 0.0002 }).slice(5); assert(want.length > 30);
+for (const a of want) { const d = P.ny(a.t).day, z = P.read(bars.filter(x => x.t >= P.at(d - 5, 570) && x.t < P.at(d, 960)), { now: P.at(d, 960) }).plan.done; assert(z && z.t === a.t && z.dir === a.dir && z.why === a.why && Math.abs(z.R - a.R) < 0.02, new Date(a.t).toISOString()); }
+const n0 = P.at(P.ny(want[0].t).day, 700); assert.equal(P.read(bars.filter(x => x.t < n0 && x.t !== n0 - 9 * P.M5), { now: n0 }).title, 'Prices are missing');
 console.log('plan rules passed');

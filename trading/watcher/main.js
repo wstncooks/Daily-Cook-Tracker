@@ -1,11 +1,11 @@
 // Chart coach. Area selection idea from SnapScalp (MIT, see LICENSE-SnapScalp).
 // It only looks at the screen. It never clicks, types or talks to Vest.
-const { app, BrowserWindow, ipcMain, screen, desktopCapturer, globalShortcut, safeStorage, clipboard, systemPreferences } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, desktopCapturer, globalShortcut, safeStorage, clipboard, systemPreferences, shell, session } = require('electron');
 const path = require('path'), fs = require('fs');
 const sdk = require('@anthropic-ai/sdk'), Anthropic = sdk.default || sdk;
 const brain = require('./brain.js');
 
-let panel, marks, picker, timer, hide, ctl = null, running = false, memKey = '', area = null;
+let panel, marks, picker, chartWin, timer, hide, ctl = null, running = false, memKey = '', area = null;
 const file = () => path.join(app.getPath('userData'), 'settings.json');
 let S = { cap: 40, late: false, draw: true, day: '', looks: 0, cost: 0 };
 const save = () => { try { fs.writeFileSync(file(), JSON.stringify(S), { mode: 0o600 }); } catch (e) { console.error('Could not save settings:', e.message); } };
@@ -20,6 +20,15 @@ function openPanel() {
   panel.setMenuBarVisibility(false); panel.setContentProtection(true); // keeps this window out of its own screenshots
   panel.loadFile('panel.html'); panel.webContents.on('did-finish-load', () => state());
   panel.on('closed', () => { panel = null; app.quit(); });
+}
+
+function openChart() {
+  if (chartWin) return chartWin.focus();
+  chartWin = new BrowserWindow({ width: 1240, height: 780, minWidth: 420, minHeight: 560, title: 'Practice chart', webPreferences: web });
+  chartWin.setMenuBarVisibility(false); chartWin.loadFile('chart.html');
+  chartWin.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\/velacharts\.dev(\/|$)/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  chartWin.webContents.on('will-navigate', e => e.preventDefault());
+  chartWin.on('closed', () => { chartWin = null; });
 }
 
 function pick() {
@@ -93,6 +102,7 @@ app.whenReady().then(() => {
   const on = (ch, f) => ipcMain.on(ch, (e, v) => { if (panel && e.sender === panel.webContents) f(v); });
   on('pick', pick); on('look', lookNow); on('stop', stop);
   on('start', () => { if (!area) return state('Select your chart first.'); running = true; plan(); state('Watching. Next look is after this candle closes.'); });
+  on('chart', openChart);
   on('copy', t => { clipboard.writeText(String(t).slice(0, 300)); state('Copied. Paste it into your homebase ticket.'); });
   on('set', v => { if (Number.isInteger(v.cap) && v.cap > 0 && v.cap <= 200) S.cap = v.cap; S.late = !!v.late; S.draw = !!v.draw; if (!S.draw && marks && !marks.isDestroyed()) marks.hide(); save(); state(); });
   on('key', v => { memKey = String(v).trim(); delete S.key;
@@ -102,6 +112,12 @@ app.whenReady().then(() => {
   ipcMain.on('area', (e, a) => { if (!picker || e.sender !== picker.webContents) return;
     if (a && a.width >= 200 && a.height >= 150) { area = { x: a.x, y: a.y, width: a.width, height: a.height, displayId: picker.displayId }; state('Chart selected'); } else state(a ? 'That area is too small. Try again.' : 'Selection cancelled');
     picker.close(); });
+  ipcMain.on('copy', (e, t) => { if (chartWin && e.sender === chartWin.webContents) clipboard.writeText(String(t).slice(0, 300)); });
+  // Coinbase's price feed is public. This lets the chart page read it from a local file.
+  session.defaultSession.webRequest.onHeadersReceived({ urls: ['https://api.exchange.coinbase.com/*'] }, (d, cb) => {
+    const h = Object.fromEntries(Object.entries(d.responseHeaders || {}).filter(([k]) => k.toLowerCase() !== 'access-control-allow-origin'));
+    cb({ responseHeaders: { ...h, 'Access-Control-Allow-Origin': ['*'] } });
+  });
   openPanel();
   globalShortcut.register('CommandOrControl+Shift+L', lookNow); globalShortcut.register('CommandOrControl+Shift+A', pick);
 });

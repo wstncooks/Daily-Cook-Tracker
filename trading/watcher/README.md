@@ -15,6 +15,15 @@ On a Mac, allow Electron under System Settings, Privacy & Security, Screen Recor
 
 Shortcuts: Ctrl/Cmd+Shift+L looks now, Ctrl/Cmd+Shift+A selects the area.
 
+## Practice chart
+
+Click **Practice chart** in the window. It needs no API key and costs nothing.
+
+- **Practice** loads a random past weekday, hides what came next, and lets you step through it. Buy or sell when you think the plan would, then compare. It keeps score on this computer.
+- **Live** shows the current Bitcoin or Ethereum price. The coach updates just after each 5-minute candle closes, beeps on a setup, and copies a ticket for the homebase.
+
+Prices come from Coinbase, not Vest. Entries come from the backtested rule in `../engine.js`, through `plan.js`. Charts are drawn by [Vela](https://velacharts.dev) by LuxAlgo (Apache 2.0); its license needs the small logo to stay on the chart.
+
 ## Good to know
 
 - Claude only reads the chart. `brain.js` decides in code whether it fits the plan, and anything unclear counts as no trade.
