@@ -41,10 +41,11 @@ struct TaskEditor: View {
                     }))
                 }
             }
+            Section { Button("Start a focus session") { planner.panel = .focus(task) } }
             Section {
                 if let start = task.scheduledStart {
                     DatePicker("Scheduled", selection: Binding(get: { start }, set: { planner.schedule(task, at: $0) }))
-                    Button("Move back to inbox") { planner.unschedule(task) }
+                    Button("Remove from calendar") { planner.unschedule(task) }
                 } else {
                     Button("Schedule in the next open slot") { planner.scheduleNext(task) }
                 }

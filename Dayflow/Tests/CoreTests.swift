@@ -64,6 +64,29 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(DayLayout.plan([30], busy: [], within: 770..<780), [nil])
     }
 
+    func testScoreboard() {
+        let task = WinFact(day: "2026-12-28", kind: .task, points: 20, isHighPriority: true, hour: 8)
+        var s = Scoreboard([task], today: now, calendar: cal)
+        XCTAssertEqual(s.points, 20 + Scoring.questBonus); XCTAssertEqual(s.level, 1); XCTAssertEqual(s.streak, 1)
+        XCTAssertEqual(s.badges.filter(\.isEarned).map(\.id), ["first", "early"])
+        let focus = WinFact(day: "2026-12-28", kind: .focus, points: 50, minutes: 50)
+        s = Scoreboard([task, task, task, focus, WinFact(day: "2026-12-27", kind: .task, points: 10)], today: now, calendar: cal)
+        XCTAssertEqual(s.pointsToday, 110 + 3 * Scoring.questBonus); XCTAssertEqual(s.points, 180); XCTAssertEqual(s.level, 2)
+        XCTAssertEqual(s.streak, 2); XCTAssertEqual(s.bestStreak, 2); XCTAssertEqual(s.tasksThisWeek, 4); XCTAssertEqual(s.week.map(\.tasks), [0, 0, 0, 0, 0, 1, 3])
+        XCTAssertTrue(s.badges.first { $0.id == "perfect" }!.isEarned)
+        XCTAssertEqual(Scoreboard([], today: now, calendar: cal).levelFraction, 0)
+    }
+
+    func testFocusClockSurvivesPauses() {
+        var f = FocusSession(title: "Write", minutes: 25, started: now)
+        f.togglePause(at: now.addingTimeInterval(600))
+        XCTAssertEqual(f.elapsed(at: now.addingTimeInterval(5000)), 600)
+        f.togglePause(at: now.addingTimeInterval(900))
+        XCTAssertEqual(f.remaining(at: now.addingTimeInterval(1000)), 800)
+        XCTAssertEqual(f.end, now.addingTimeInterval(1800))
+        XCTAssertEqual(f.remaining(at: now.addingTimeInterval(9999)), 0)
+    }
+
     func testStreak() {
         XCTAssertEqual(DayMath.streak(activeDays: ["2026-12-27", "2026-12-26", "2026-12-24"], today: now, cal), 2)
         XCTAssertEqual(DayMath.streak(activeDays: ["2026-12-28", "2026-12-27"], today: now, cal), 2)

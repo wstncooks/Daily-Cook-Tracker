@@ -7,7 +7,7 @@ struct TaskRow: View {
     @State private var confirmDelete = false
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
+        HStack(alignment: .top, spacing: 12) {
             CheckButton(isDone: task.isDone, tint: task.category?.tint ?? Theme.accent) { planner.toggle(task) }
             VStack(alignment: .leading, spacing: 6) {
                 Text(task.title).font(.body.weight(.medium)).strikethrough(task.isDone).foregroundStyle(task.isDone ? .secondary : .primary)
@@ -17,6 +17,12 @@ struct TaskRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
             .onTapGesture { planner.panel = .task(task) }
+            if !task.isDone {
+                Button { planner.panel = .focus(task) } label: {
+                    Image(systemName: "play.circle").font(.body).foregroundStyle(.secondary).frame(width: 28, height: 28).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).accessibilityLabel("Start a focus session").help("Start a focus session")
+            }
             if !task.isDone, task.scheduledStart == nil {
                 Button { planner.scheduleNext(task) } label: {
                     Image(systemName: "calendar.badge.plus").font(.body).foregroundStyle(.secondary).frame(width: 36, height: 28).contentShape(Rectangle())

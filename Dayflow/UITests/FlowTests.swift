@@ -86,6 +86,17 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(text("Order tape", app).waitForExistence(timeout: 5))
     }
 
+    func testEndingAFocusSessionEarnsPoints() {
+        let app = launch("focus")
+        XCTAssertTrue(app.buttons["End session"].waitForExistence(timeout: 10))
+        app.buttons["End session"].tap()
+        XCTAssertTrue(text("10m focused", app).waitForExistence(timeout: 5))
+        XCTAssertTrue(text("+10 points", app).exists)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Mark “Plan spring trip”")).firstMatch.tap()
+        // The finished task takes the demo past level 3.
+        XCTAssertTrue(text("Level 4", app).waitForExistence(timeout: 5))
+    }
+
     func testMonthShowsEveryDay() {
         let app = launch("month")
         let cal = Calendar.current, month = cal.dateInterval(of: .month, for: Date())!

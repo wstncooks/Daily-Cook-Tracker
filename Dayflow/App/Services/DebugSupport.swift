@@ -29,6 +29,7 @@ enum Demo {
             t.category = c; t.priority = p; t.durationMinutes = minutes; t.isDone = done; t.completedAt = done ? Date() : nil
             t.dueDate = due.map { DayMath.adding($0, to: today) }
             context.insert(t)
+            defer { if done { context.insert(Win(finished: t)) } }
             if let start {
                 t.scheduledStart = at(start)
                 var e = event(title, start, minutes); e.taskID = t.uuid; events.append(e)
@@ -46,7 +47,10 @@ enum Demo {
         }
         _ = task("Renew car registration", .money, .low, due: 8)
         _ = task("Stretch for ten minutes", .health, minutes: 15)
-        for d in 0..<6 { let r = DayRecord(dayKey: DayMath.key(DayMath.adding(-d, to: today))); r.completed = 3; r.total = 4; context.insert(r) }
+        for d in 1..<6 {
+            for (m, p) in [(500, 14), (700, 14), (900, 13)] { context.insert(Win(.task, points: p, sourceID: UUID(), date: at(m, -d))) }
+            context.insert(Win(.focus, points: 25, minutes: 25, sourceID: nil, date: at(640, -d)))
+        }
         let prefs = AppPreferences()
         if UserDefaults.standard.string(forKey: "look") == "light" { prefs.appearance = Appearance.light.rawValue }
         context.insert(prefs)
@@ -60,6 +64,11 @@ enum Demo {
         case "plan": p.mode = .day; p.suggestPlan()
         case "add": p.panel = .quickAdd(nil)
         case "task": p.panel = .task(trip)
+        case "focus": p.showDemoFocus(FocusSession(taskID: trip.uuid, title: trip.title, minutes: 25, started: Date().addingTimeInterval(-620)))
+        case "progress":
+            #if os(macOS)
+            p.panel = .progress
+            #endif
         case "settings": p.panel = .settings
         default: break
         }
@@ -71,7 +80,7 @@ enum Demo {
 enum SchemaSetup {
     static func runIfAsked() {
         guard ProcessInfo.processInfo.arguments.contains("-initCloudKitSchema"), let id = Bundle.main.bundleIdentifier,
-              let model = NSManagedObjectModel.makeManagedObjectModel(for: [TodoItem.self, Subtask.self, DayRecord.self, AppPreferences.self]) else { return }
+              let model = NSManagedObjectModel.makeManagedObjectModel(for: [TodoItem.self, Subtask.self, Win.self, AppPreferences.self]) else { return }
         let store = NSPersistentStoreDescription(url: FileManager.default.temporaryDirectory.appendingPathComponent("schema.sqlite"))
         store.cloudKitContainerOptions = NSPersistentCloudKitContainerOptions(containerIdentifier: "iCloud." + id)
         store.shouldAddStoreAsynchronously = false

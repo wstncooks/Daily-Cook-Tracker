@@ -64,14 +64,14 @@ jobs:
           app=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' build/Build/Products/Debug-iphonesimulator/Dayflow.app/Info.plist)
           shot() { xcrun simctl launch --terminate-running-process "$id" "$app" -demo YES -screen "$1" -look "$2"; sleep 6; xcrun simctl io "$id" screenshot "shots/iphone-$1-$2.png"; }
           shot today dark
-          for s in three plan week month inbox add task settings complete; do shot $s dark; done
+          for s in progress focus three plan week month inbox add task settings complete; do shot $s dark; done
           shot today light
       - name: Mac screenshots
         if: matrix.name == 'macOS'
         continue-on-error: true
         run: |
           mkdir -p shots
-          for s in week today three month plan; do
+          for s in week today three month plan progress focus; do
             open -n build/Build/Products/Debug/Dayflow.app --args -demo YES -screen $s; sleep 8
             swift -e 'import CoreGraphics; for w in CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! [[String: Any]] where w["kCGWindowOwnerName"] as? String == "Dayflow" { print("CHECK window", w["kCGWindowBounds"]!) }' | tr '\n' ' '; echo
             screencapture -x "shots/mac-$s.png"; pkill -x Dayflow; sleep 1

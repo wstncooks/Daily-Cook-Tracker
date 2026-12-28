@@ -25,12 +25,26 @@ struct RootView: View {
                     case .quickAdd(let slot): QuickAddView(slot: slot)
                     case .task(let t): TaskEditor(task: t)
                     case .event(let d): EventEditor(draft: d)
+                    case .focus(let t): FocusView(task: t)
+                    case .progress:
+                        #if os(macOS)
+                        VStack(spacing: 0) {
+                            HStack { Text("Progress").font(.title3.weight(.semibold)); Spacer(); Button("Done") { planner.panel = nil }.keyboardShortcut(.cancelAction) }
+                                .padding(.horizontal, 20).padding(.vertical, 14)
+                            SuccessView()
+                        }
+                        .frame(width: 520, height: 680).background(.page)
+                        #else
+                        SuccessView()
+                        #endif
                     case .settings: EditorFrame(title: "Settings", saveLabel: "Done", save: { planner.panel = nil }, cancel: nil) { SettingsForm() }
                     }
                 }
                 .tint(Theme.accent)
                 .preferredColorScheme(scheme)
             }
+            .overlay { Confetti(trigger: planner.celebrations, count: 90, speed: 420, gravity: 420, life: 2.2) }
+            .overlay { RewardOverlay() }
             .overlay(alignment: .top) { toast }
             .onChange(of: phase) { _, new in
                 guard new == .active else { return }
@@ -57,6 +71,8 @@ struct RootView: View {
 
     @ViewBuilder private var layout: some View {
         #if os(iOS)
+        VStack(spacing: 0) {
+        FocusBar()
         TabView(selection: $tab) {
             VStack(spacing: 0) {
                 PlanBar()
@@ -69,10 +85,14 @@ struct RootView: View {
                 .background(.page)
                 .overlay(alignment: .bottomTrailing) { AddButton() }
                 .tabItem { Label("Tasks", systemImage: "checklist") }.tag(1)
+            SuccessView()
+                .background(.page)
+                .tabItem { Label("Progress", systemImage: "trophy") }.tag(2)
         }
         #if DEBUG
-        .onAppear { if Demo.screen == "inbox" { tab = 1 } }
+        .onAppear { tab = ["inbox": 1, "progress": 2][Demo.screen ?? ""] ?? 0 }
         #endif
+        }
         #else
         HStack(spacing: 0) {
             if showsSidebar {
@@ -83,7 +103,7 @@ struct RootView: View {
                 InboxView().frame(width: 280).transition(.move(edge: .leading))
                 divider
             }
-            VStack(spacing: 0) { PlanBar(); plan }.frame(minWidth: 510, maxWidth: .infinity)
+            VStack(spacing: 0) { FocusBar(); PlanBar(); plan }.frame(minWidth: 510, maxWidth: .infinity)
         }
         .frame(minWidth: (showsSidebar ? 221 : 0) + (showsTasks ? 281 : 0) + 510, minHeight: 560)
         #endif
@@ -108,7 +128,6 @@ struct RootView: View {
             .overlay(alignment: .bottomTrailing) { AddButton() }
             if !planner.proposal.isEmpty { ProposalBar().transition(.move(edge: .bottom).combined(with: .opacity)) }
         }
-        .overlay { Confetti(trigger: planner.celebrations, count: 90, speed: 420, gravity: 420, life: 2.2) }
     }
 
     @ViewBuilder private var toast: some View {

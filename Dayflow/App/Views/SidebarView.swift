@@ -58,7 +58,6 @@ struct MiniMonth: View {
 struct SidebarView: View {
     @Environment(Planner.self) private var planner
     @Query private var tasks: [TodoItem]
-    @Query private var records: [DayRecord]
     @Query private var preferences: [AppPreferences]
 
     var body: some View {
@@ -87,14 +86,26 @@ struct SidebarView: View {
     }
 
     private var progress: some View {
-        let p = Planner.progress(tasks, on: Date()), streak = Planner.streak(records)
-        return HStack(spacing: 12) {
-            ProgressRing(done: p.done, total: p.total, size: 44)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(p.total > 0 && p.done == p.total ? "Day complete" : "Today’s tasks").font(.subheadline.weight(.semibold))
-                if streak > 0 { Label("\(streak)-day streak", systemImage: "flame.fill").font(.caption.weight(.medium)).foregroundStyle(Theme.accent) }
+        let p = Planner.progress(tasks, on: Date()), s = planner.score
+        return VStack(alignment: .leading, spacing: 16) {
+            Button { planner.panel = .progress } label: {
+                HStack(spacing: 12) {
+                    LevelRing(size: 44)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(p.total > 0 && p.done == p.total ? "Day complete" : s.title).font(.subheadline.weight(.semibold))
+                        HStack(spacing: 8) {
+                            Text("\(p.done)/\(p.total) today")
+                            if s.streak > 0 { Label("\(s.streak)", systemImage: "flame.fill").foregroundStyle(Theme.accent).accessibilityLabel("\(s.streak)-day streak") }
+                        }
+                        .font(.caption.weight(.medium)).monospacedDigit().foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+                }
+                .contentShape(Rectangle())
             }
-            Spacer(minLength: 0)
+            .buttonStyle(.plain).help("Level, week and badges")
+            QuestList()
         }
     }
 

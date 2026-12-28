@@ -38,6 +38,8 @@ struct DayflowApp: App {
             Button("Go to Today") { planner.day = Calendar.current.startOfDay(for: Date()) }.keyboardShortcut("t")
             Button("Earlier") { planner.step(-1) }.keyboardShortcut("[")
             Button("Later") { planner.step(1) }.keyboardShortcut("]")
+            Button("Focus Session") { planner.panel = .focus(nil) }.keyboardShortcut("f", modifiers: [.command, .shift])
+            Button("Progress") { planner.panel = .progress }.keyboardShortcut("g", modifiers: [.command, .shift])
             Button("Plan My Day") { planner.suggestPlan() }.keyboardShortcut("p", modifiers: [.command, .shift])
             Divider()
             Button("Day") { planner.mode = .day }.keyboardShortcut("1")

@@ -51,13 +51,29 @@ final class Subtask {
     init(title: String, order: Int) { self.title = title; self.order = order }
 }
 
-/// One finished-work tally per day. It outlives deleted tasks, so streaks do too.
+/// A finished task or focus session. Kept when the task is deleted, so streaks and points last.
 @Model
-final class DayRecord {
+final class Win {
+    var uuid: UUID = UUID()
+    var date: Date = Date()
     var dayKey: String = ""
-    var completed: Int = 0
-    var total: Int = 0
-    init(dayKey: String) { self.dayKey = dayKey }
+    var kindRaw: String = WinFact.Kind.task.rawValue
+    var points: Int = 0
+    var minutes: Int = 0
+    var isHighPriority: Bool = false
+    /// The task it was for.
+    var sourceID: UUID?
+
+    init(_ kind: WinFact.Kind, points: Int, minutes: Int = 0, isHighPriority: Bool = false, sourceID: UUID?, date: Date = Date()) {
+        kindRaw = kind.rawValue; self.points = points; self.minutes = minutes; self.isHighPriority = isHighPriority
+        self.sourceID = sourceID; self.date = date; dayKey = DayMath.key(date)
+    }
+    convenience init(finished t: TodoItem, date: Date = Date()) {
+        self.init(.task, points: Scoring.points(priority: t.priorityRaw, isPlanned: t.scheduledStart != nil), isHighPriority: t.priority == .high, sourceID: t.uuid, date: date)
+    }
+    var fact: WinFact {
+        WinFact(day: dayKey, kind: WinFact.Kind(rawValue: kindRaw) ?? .task, points: points, minutes: minutes, isHighPriority: isHighPriority, hour: Calendar.current.component(.hour, from: date))
+    }
 }
 
 @Model
@@ -105,7 +121,7 @@ enum TaskCategory: String, CaseIterable, Identifiable {
 }
 
 enum Storage {
-    static let schema = Schema([TodoItem.self, Subtask.self, DayRecord.self, AppPreferences.self])
+    static let schema = Schema([TodoItem.self, Subtask.self, Win.self, AppPreferences.self])
 
     /// iCloud when the app is signed for it, otherwise this device only.
     static func makeContainer(inMemory: Bool) -> ModelContainer {

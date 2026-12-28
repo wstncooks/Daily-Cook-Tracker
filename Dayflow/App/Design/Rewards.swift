@@ -108,6 +108,7 @@ struct ProgressRing: View {
 struct DayCompleteBanner: View {
     var done: Int
     var streak: Int
+    var points: Int
     var focusMinutes: Int
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -117,11 +118,12 @@ struct DayCompleteBanner: View {
         .foregroundStyle(.white)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(20)
-        .background(Color(hex: "D9482A"), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(Theme.solidAccent, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .accessibilityElement(children: .combine)
     }
     private var summary: String {
         var parts = ["\(done) \(done == 1 ? "task" : "tasks") finished"]
+        if points > 0 { parts.append("\(points) points") }
         if focusMinutes > 0 { parts.append("\(DayMath.durationLabel(focusMinutes)) of planned work") }
         if streak > 1 { parts.append("\(streak)-day streak") }
         return parts.joined(separator: ", ") + "."

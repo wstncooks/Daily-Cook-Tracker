@@ -4,7 +4,6 @@ import SwiftUI
 struct TodayView: View {
     @Environment(Planner.self) private var planner
     @Query private var tasks: [TodoItem]
-    @Query private var records: [DayRecord]
     @Query private var preferences: [AppPreferences]
 
     var body: some View {
@@ -21,7 +20,7 @@ struct TodayView: View {
                     VStack(alignment: .leading, spacing: 20) {
                         CalendarAccessCard()
                         if isToday, done > 0, done == mine.count {
-                            DayCompleteBanner(done: done, streak: Planner.streak(records), focusMinutes: mine.filter { $0.scheduledStart != nil }.reduce(0) { $0 + $1.durationMinutes })
+                            DayCompleteBanner(done: done, streak: planner.score.streak, points: planner.score.pointsToday, focusMinutes: mine.filter { $0.scheduledStart != nil }.reduce(0) { $0 + $1.durationMinutes })
                                 .transition(.scale(scale: 0.9).combined(with: .opacity))
                         }
                         AllDayRow(day: day)
@@ -61,12 +60,13 @@ struct TodayView: View {
     }
 
     private func header(done: Int, total: Int, isToday: Bool) -> some View {
-        let streak = Planner.streak(records)
+        let streak = planner.score.streak
         return HStack(spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(isToday ? "Today" : planner.day.formatted(.dateTime.weekday(.wide))).font(.largeTitle.weight(.bold))
                 HStack(spacing: 10) {
                     Text(planner.day.formatted(isToday ? .dateTime.weekday(.wide).month().day() : .dateTime.month().day().year())).foregroundStyle(.secondary)
+                    Text("Level \(planner.score.level)").foregroundStyle(.secondary)
                     if streak > 0 {
                         Label("\(streak)", systemImage: "flame.fill").foregroundStyle(Theme.accent).monospacedDigit()
                             .contentTransition(.numericText()).accessibilityLabel("\(streak)-day streak")

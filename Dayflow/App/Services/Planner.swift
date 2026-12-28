@@ -24,12 +24,16 @@ enum Panel: Identifiable {
     case quickAdd(Date?)
     case task(TodoItem)
     case event(EventDraft)
+    case focus(TodoItem?)
+    case progress
     case settings
     var id: String {
         switch self {
         case .quickAdd: "add"
         case .task(let t): "task-\(t.uuid)"
         case .event(let d): "event-\(d.id)"
+        case .focus: "focus"
+        case .progress: "progress"
         case .settings: "settings"
         }
     }
@@ -52,6 +56,13 @@ final class Planner {
     var message: String?
     /// Goes up each time a day is finished, which starts the confetti.
     var celebrations = 0
+    /// Points, level, quests and badges, worked out from every win.
+    private(set) var score = Scoreboard()
+    var gain: Gain?
+    var celebration: Celebration?
+    private(set) var focus: FocusSession?
+    var focusResult: FocusResult?
+    @ObservationIgnored private var focusTimer: Task<Void, Never>?
     @ObservationIgnored var drag: DragItem?
     @ObservationIgnored let reminders = Reminders()
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
@@ -66,14 +77,17 @@ final class Planner {
         self.calendar = calendar
         self.isDemo = isDemo
         applyPreferences()
-        calendar.onChange = { [weak self] in self?.reconcile(); self?.publish() }
+        calendar.onChange = { [weak self] in self?.reconcile(); self?.updateScore(); self?.checkFocus(); self?.publish() }
         calendar.reload()
         if !isDemo { reminders.activate() }
         // Changes that arrive from the other device through iCloud.
         observers.append(NotificationCenter.default.addObserver(forName: .NSPersistentStoreRemoteChange, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in self?.applyPreferences(); self?.publish() }
+            Task { @MainActor in self?.applyPreferences(); self?.updateScore(); self?.publish() }
         })
         reconcile()
+        updateScore()
+        if !isDemo, let data = UserDefaults.standard.data(forKey: "focus") { focus = try? JSONDecoder().decode(FocusSession.self, from: data) }
+        checkFocus()
         publish()
     }
 
@@ -97,6 +111,109 @@ final class Planner {
         case .month: day = Calendar.current.date(byAdding: .month, value: n, to: day) ?? day
         }
     }
+
+    // MARK: Rewards
+
+    struct Gain: Equatable { var id = UUID(); var points: Int; var quest: String? }
+    struct Celebration: Equatable { var id = UUID(); var title: String; var detail: String; var symbol: String }
+
+    private func updateScore() {
+        let wins = (try? context.fetch(FetchDescriptor<Win>())) ?? []
+        let new = Scoreboard(wins.map(\.fact))
+        if new != score { score = new }
+    }
+
+    private func award(_ win: Win) {
+        let before = score
+        context.insert(win)
+        save()
+        updateScore()
+        let quests = Quest.allCases.filter { score.isDone($0) && !before.isDone($0) }
+        let badge = zip(before.badges, score.badges).first { !$0.isEarned && $1.isEarned }?.1
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) {
+            gain = Gain(points: score.points - before.points, quest: quests.first?.title)
+            if score.level > before.level {
+                celebration = Celebration(title: "Level \(score.level)", detail: "You’re now a \(score.title)." + (badge.map { " You also earned \($0.title)." } ?? ""), symbol: "arrow.up")
+            } else if let badge {
+                celebration = Celebration(title: badge.title, detail: badge.detail, symbol: badge.symbol)
+            }
+            if celebration != nil { celebrations += 1 }
+        }
+        if celebration != nil { Haptics.success() }
+    }
+
+    /// Unchecking a task returns its points.
+    private func takeBack(_ id: UUID) {
+        let wins = (try? context.fetch(FetchDescriptor<Win>())) ?? []
+        for w in wins where w.sourceID == id && w.kindRaw == WinFact.Kind.task.rawValue { context.delete(w) }
+        save()
+        updateScore()
+    }
+
+    // MARK: Focus
+
+    struct FocusResult: Equatable { var taskID: UUID?; var minutes: Int; var points: Int }
+
+    func startFocus(_ task: TodoItem?, minutes: Int) {
+        focusResult = nil
+        setFocus(FocusSession(taskID: task?.uuid, title: task?.title ?? "Focus session", minutes: minutes, started: Date()))
+        Haptics.check()
+        if !isDemo { Task { if await reminders.requestAccess() { remindFocus() } } }
+    }
+
+    func toggleFocusPause() {
+        guard var s = focus else { return }
+        s.togglePause(at: Date())
+        setFocus(s)
+        Haptics.tap()
+    }
+
+    /// Stops the timer and counts the minutes worked so far.
+    func endFocus() {
+        guard let s = focus else { return }
+        let minutes = Int(s.elapsed(at: Date()) / 60)
+        setFocus(nil)
+        guard minutes >= Scoring.shortestFocus else {
+            message = "Sessions under \(Scoring.shortestFocus) minutes don’t earn points."
+            if case .focus? = panel { panel = nil }
+            return
+        }
+        // Counts toward the day it ended, even if the app was closed then.
+        award(Win(.focus, points: minutes, minutes: minutes, sourceID: s.taskID, date: min(Date(), s.pausedAt ?? s.end)))
+        focusResult = FocusResult(taskID: s.taskID, minutes: minutes, points: minutes)
+        Haptics.success()
+        if panel == nil { panel = .focus(nil) }
+        publish()
+    }
+
+    private func setFocus(_ s: FocusSession?) {
+        focus = s
+        if !isDemo { UserDefaults.standard.set(s.flatMap { try? JSONEncoder().encode($0) }, forKey: "focus") }
+        remindFocus()
+        checkFocus()
+    }
+    private func remindFocus() {
+        guard !isDemo else { return }
+        reminders.setFocus(focus.flatMap { s in
+            s.pausedAt == nil ? ReminderRequest(id: Reminders.focusID, title: "Focus session done", body: "\(s.title): \(DayMath.durationLabel(s.minutes))", date: s.end) : nil
+        })
+    }
+
+    /// Finishes a session whose time is up, or waits for it.
+    private func checkFocus() {
+        focusTimer?.cancel()
+        guard let s = focus, s.pausedAt == nil else { return }
+        let left = s.remaining(at: Date())
+        if left <= 0 { endFocus(); return }
+        focusTimer = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(left + 0.1))
+            if !Task.isCancelled { self?.checkFocus() }
+        }
+    }
+
+    #if DEBUG
+    func showDemoFocus(_ s: FocusSession) { setFocus(s); panel = .focus(nil) }
+    #endif
 
     // MARK: Suggested plan
 
@@ -231,24 +348,13 @@ final class Planner {
             task.isDone.toggle()
             task.completedAt = task.isDone ? Date() : nil
         }
-        record()
-        save()
+        if task.isDone { award(Win(finished: task)) } else { takeBack(task.uuid) }
         let after = Self.progress(tasks, on: Date())
         if task.isDone, after.total > 0, after.done == after.total, before.done < after.done {
             Haptics.success()
             withAnimation(.spring) { celebrations += 1 }
         } else if task.isDone { Haptics.check() } else { Haptics.tap() }
         publish()
-    }
-
-    /// Keeps today's tally, and folds together copies made on two devices.
-    private func record() {
-        let key = DayMath.key(Date()), p = Self.progress(tasks, on: Date())
-        let found = (try? context.fetch(FetchDescriptor<DayRecord>(predicate: #Predicate { $0.dayKey == key }))) ?? []
-        let r = found.first ?? { let n = DayRecord(dayKey: key); context.insert(n); return n }()
-        r.completed = p.done
-        r.total = p.total
-        found.dropFirst().forEach(context.delete)
     }
 
     /// Puts the task on the calendar as a real event, or moves the one it has.
@@ -428,13 +534,8 @@ final class Planner {
                 alerts.append(.init(id: "due-" + t.uuid.uuidString, title: t.title, body: t.dueHasTime ? "Due now" : "Due today", date: at))
             }
         }
-        let records = (try? context.fetch(FetchDescriptor<DayRecord>())) ?? []
-        snap.streak = Self.streak(records)
+        snap.streak = score.streak
         reminders.replace(with: alerts)
         if snap != lastSnapshot { lastSnapshot = snap; snap.save(); WidgetCenter.shared.reloadAllTimelines() }
-    }
-
-    static func streak(_ records: [DayRecord]) -> Int {
-        DayMath.streak(activeDays: Set(records.filter { $0.completed > 0 }.map(\.dayKey)), today: Date())
     }
 }

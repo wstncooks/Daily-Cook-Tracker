@@ -211,6 +211,7 @@ private struct BlockView: View {
         .contextMenu {
             if let task {
                 Button("Edit", systemImage: "pencil") { open() }
+                if !task.isDone { Button("Start a focus session", systemImage: "timer") { planner.panel = .focus(task) } }
                 Button("Remove from calendar", systemImage: "calendar.badge.minus") { planner.unschedule(task) }
             }
         }
