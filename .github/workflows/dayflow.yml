@@ -80,21 +80,3 @@ jobs:
             Dayflow/Dayflow.xcodeproj
             Dayflow/App/Resources/Info.plist
             Dayflow/Widgets/Info.plist
-  # Temporary: puts the generated project and screenshots into the branch.
-  publish:
-    needs: build
-    if: ${{ !cancelled() && contains(github.event.head_commit.message, '[publish]') }}
-    runs-on: ubuntu-latest
-    permissions: {contents: write}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: {path: /tmp/art}
-      - run: |
-          sudo apt-get install -y imagemagick >/dev/null
-          cp -r /tmp/art/iOS/Dayflow.xcodeproj /tmp/art/iOS/App /tmp/art/iOS/Widgets .
-          mkdir -p Screenshots
-          for f in /tmp/art/iOS/shots/*.png; do convert "$f" -resize 600x -quality 88 "Screenshots/$(basename "$f" .png).jpg"; done
-          for f in /tmp/art/macOS/shots/*.png; do convert "$f" -resize 1400x -quality 88 "Screenshots/$(basename "$f" .png).jpg"; done
-          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A . && git commit -m "Add generated Dayflow project and screenshots" && git push origin HEAD:${{ github.ref_name }}
