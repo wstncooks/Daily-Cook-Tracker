@@ -11,7 +11,7 @@ struct QuickAddView: View {
 
     private var entry: QuickEntry {
         var e = QuickParser().parse(text)
-        if let slot, e.startMinute == nil, e.day == nil { e.kind = .event }
+        if slot != nil, e.startMinute == nil, e.day == nil { e.kind = .event }
         if let override { e.kind = override }
         if let slot, e.day == nil, e.startMinute == nil, e.kind == .event {
             e.day = Calendar.current.startOfDay(for: slot)
