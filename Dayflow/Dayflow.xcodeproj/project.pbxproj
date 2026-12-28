@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		000DCCBECCF9087BDED810C1 /* TodayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35A0D74E4B2B6A659231C71E /* TodayView.swift */; };
+		01268E376673AC3D0E1A65AB /* SidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F34139161A2B5FF3F8FDA63 /* SidebarView.swift */; };
 		226AD42C83FAA1A870C99EA9 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = E72063B84C70363BFDE24ABD /* WidgetSnapshot.swift */; };
 		2A184D97D206931D7F86DC47 /* Editors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C5A60C70741C09C837F20DC /* Editors.swift */; };
 		353C50E4505C78D262A86790 /* DayMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8BA3B3DC7B8B64874D17E0E /* DayMath.swift */; };
@@ -24,6 +25,7 @@
 		7054EA007F695ED247669722 /* ColorHex.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAF511F2095D4DEE9ADD5C7F /* ColorHex.swift */; };
 		7E43D3AB80564F7C6A5E010B /* QuickParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFBD4F9FE822EEB35006B139 /* QuickParser.swift */; };
 		7EC60A8D7D463C75B49BFAF8 /* DayflowApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 404F98E28000BEC1DB3AC7E4 /* DayflowApp.swift */; };
+		878CFD200CCC139A6DADE8E8 /* PlanBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F8AE87E25BCD3EB52B3268F /* PlanBar.swift */; };
 		892318F920209D63FE9E433D /* DayflowWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7F42C3EC012707617A3601D1 /* DayflowWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		8E267668830B5B8C98AB1626 /* CalendarStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBE9EC26DB8A9CC2284C1056 /* CalendarStore.swift */; };
 		93D9EB8161F7516038B08B67 /* FlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E02BBA0B74F570C21D950381 /* FlowTests.swift */; };
@@ -78,6 +80,7 @@
 /* Begin PBXFileReference section */
 		0271F07B9598FE0D8D351BC0 /* QuickAddView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickAddView.swift; sourceTree = "<group>"; };
 		0B743D3FC70E086DE5B4ED21 /* Haptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
+		1F8AE87E25BCD3EB52B3268F /* PlanBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanBar.swift; sourceTree = "<group>"; };
 		294BDF88ED64AD41A87E3AA5 /* DayflowWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayflowWidgets.swift; sourceTree = "<group>"; };
 		3456F366D1C469777270BA4A /* Dayflow.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Dayflow.xcconfig; sourceTree = "<group>"; };
 		35A0D74E4B2B6A659231C71E /* TodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayView.swift; sourceTree = "<group>"; };
@@ -85,6 +88,7 @@
 		404F98E28000BEC1DB3AC7E4 /* DayflowApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayflowApp.swift; sourceTree = "<group>"; };
 		443691C94A3DEE6B3B85C0CE /* Planner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Planner.swift; sourceTree = "<group>"; };
 		4BFB4A7D5A75E2D4CB0BA51F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		4F34139161A2B5FF3F8FDA63 /* SidebarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarView.swift; sourceTree = "<group>"; };
 		51FBEAB59B0CE0384F48B67A /* DayflowUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = DayflowUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		52667404299947560DC54A9A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		5343FB7B3204064D690AAA5E /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
@@ -133,9 +137,11 @@
 			children = (
 				6C5A60C70741C09C837F20DC /* Editors.swift */,
 				D1E848495FF8A948B00BA224 /* InboxView.swift */,
+				1F8AE87E25BCD3EB52B3268F /* PlanBar.swift */,
 				0271F07B9598FE0D8D351BC0 /* QuickAddView.swift */,
 				6B7E3E2DA98FC90C35E92148 /* RootView.swift */,
 				8906F1F8F49C6AA7F2899FD9 /* SettingsView.swift */,
+				4F34139161A2B5FF3F8FDA63 /* SidebarView.swift */,
 				D3DD1F75E62A8824E75BBE21 /* TimelineCanvas.swift */,
 				35A0D74E4B2B6A659231C71E /* TodayView.swift */,
 				B815E78ABDFBFCA601F2F030 /* WeekMonthViews.swift */,
@@ -438,6 +444,7 @@
 				415BF8FAFBED31F3D829DF5B /* Haptics.swift in Sources */,
 				60122E4F6189C4682787A6B5 /* InboxView.swift in Sources */,
 				4830117173B9E4143419718E /* Models.swift in Sources */,
+				878CFD200CCC139A6DADE8E8 /* PlanBar.swift in Sources */,
 				E82E9F17D03A140EDBD37695 /* Planner.swift in Sources */,
 				D71F0C2B57B6ED66081BD6A0 /* QuickAddView.swift in Sources */,
 				7E43D3AB80564F7C6A5E010B /* QuickParser.swift in Sources */,
@@ -445,6 +452,7 @@
 				5CCECB0733593C2201A98B7B /* Rewards.swift in Sources */,
 				B821CDB1DB4F4C63CDA44EE2 /* RootView.swift in Sources */,
 				6022C235E9CAE1AE2EEE0D00 /* SettingsView.swift in Sources */,
+				01268E376673AC3D0E1A65AB /* SidebarView.swift in Sources */,
 				9AE6C52E4935A732DC0748BD /* Theme.swift in Sources */,
 				53D65BE89D2C2571DB1F7CA0 /* TimelineCanvas.swift in Sources */,
 				000DCCBECCF9087BDED810C1 /* TodayView.swift in Sources */,
@@ -538,7 +546,6 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -555,7 +562,6 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -622,7 +628,6 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -645,7 +650,6 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
