@@ -26,6 +26,7 @@
 		7EC60A8D7D463C75B49BFAF8 /* DayflowApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 404F98E28000BEC1DB3AC7E4 /* DayflowApp.swift */; };
 		892318F920209D63FE9E433D /* DayflowWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7F42C3EC012707617A3601D1 /* DayflowWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		8E267668830B5B8C98AB1626 /* CalendarStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBE9EC26DB8A9CC2284C1056 /* CalendarStore.swift */; };
+		93D9EB8161F7516038B08B67 /* FlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E02BBA0B74F570C21D950381 /* FlowTests.swift */; };
 		94740111A7E1F7BFEB8B6BA1 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = E72063B84C70363BFDE24ABD /* WidgetSnapshot.swift */; };
 		9AE6C52E4935A732DC0748BD /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DE0FD9FCB202C262AE485F8 /* Theme.swift */; };
 		9DAE36618083D0368B16D2B3 /* DayMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8BA3B3DC7B8B64874D17E0E /* DayMath.swift */; };
@@ -44,6 +45,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		698AE3A096018C10480D018E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 8CA7A2CF14269BAABA96C34A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 28D180E47E35FD3B309F0EEE;
+			remoteInfo = Dayflow;
+		};
 		F94909FA5973668156ACDA20 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 8CA7A2CF14269BAABA96C34A /* Project object */;
@@ -77,6 +85,7 @@
 		404F98E28000BEC1DB3AC7E4 /* DayflowApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayflowApp.swift; sourceTree = "<group>"; };
 		443691C94A3DEE6B3B85C0CE /* Planner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Planner.swift; sourceTree = "<group>"; };
 		4BFB4A7D5A75E2D4CB0BA51F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		51FBEAB59B0CE0384F48B67A /* DayflowUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = DayflowUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		52667404299947560DC54A9A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		5343FB7B3204064D690AAA5E /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		6B7E3E2DA98FC90C35E92148 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
@@ -94,6 +103,7 @@
 		B815E78ABDFBFCA601F2F030 /* WeekMonthViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeekMonthViews.swift; sourceTree = "<group>"; };
 		D1E848495FF8A948B00BA224 /* InboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InboxView.swift; sourceTree = "<group>"; };
 		D3DD1F75E62A8824E75BBE21 /* TimelineCanvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineCanvas.swift; sourceTree = "<group>"; };
+		E02BBA0B74F570C21D950381 /* FlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowTests.swift; sourceTree = "<group>"; };
 		E72063B84C70363BFDE24ABD /* WidgetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshot.swift; sourceTree = "<group>"; };
 		EAF511F2095D4DEE9ADD5C7F /* ColorHex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorHex.swift; sourceTree = "<group>"; };
 		EBE9EC26DB8A9CC2284C1056 /* CalendarStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarStore.swift; sourceTree = "<group>"; };
@@ -138,6 +148,7 @@
 			children = (
 				39F528846FF404507B472CE6 /* Dayflow.app */,
 				EC7CC904518911BA78172544 /* DayflowTests.xctest */,
+				51FBEAB59B0CE0384F48B67A /* DayflowUITests.xctest */,
 				7F42C3EC012707617A3601D1 /* DayflowWidgets.appex */,
 			);
 			name = Products;
@@ -195,6 +206,14 @@
 			path = App;
 			sourceTree = "<group>";
 		};
+		A66CB7D4EAE90C8F918F4DBA /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				E02BBA0B74F570C21D950381 /* FlowTests.swift */,
+			);
+			path = UITests;
+			sourceTree = "<group>";
+		};
 		CE558CC3DE11D169A5477B42 /* Services */ = {
 			isa = PBXGroup;
 			children = (
@@ -222,6 +241,7 @@
 				7FF80DF44BFB5CA26AFBF6DB /* App */,
 				0FCC45731920D0C45EA70C8D /* Config */,
 				1A8CCED5E9DD52C632BB6FE8 /* Tests */,
+				A66CB7D4EAE90C8F918F4DBA /* UITests */,
 				76FFBCA07A27899794079C1A /* Widgets */,
 				2D27CACCB009F434C3B30629 /* Products */,
 			);
@@ -230,6 +250,24 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		0646E86906C21A345E252508 /* DayflowUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 17F156D7831459ABA4C5434E /* Build configuration list for PBXNativeTarget "DayflowUITests" */;
+			buildPhases = (
+				72B7BF7CDCB6259B421D3B9F /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				3B673A23028307A2590287BD /* PBXTargetDependency */,
+			);
+			name = DayflowUITests;
+			packageProductDependencies = (
+			);
+			productName = DayflowUITests;
+			productReference = 51FBEAB59B0CE0384F48B67A /* DayflowUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		1E9D23877698DD139B070AF5 /* DayflowWidgets */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = B2FCB56998A90D5C0FA4E635 /* Build configuration list for PBXNativeTarget "DayflowWidgets" */;
@@ -294,6 +332,11 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
+					0646E86906C21A345E252508 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+						TestTargetID = 28D180E47E35FD3B309F0EEE;
+					};
 					1E9D23877698DD139B070AF5 = {
 						DevelopmentTeam = "";
 						ProvisioningStyle = Automatic;
@@ -325,6 +368,7 @@
 				28D180E47E35FD3B309F0EEE /* Dayflow */,
 				1E9D23877698DD139B070AF5 /* DayflowWidgets */,
 				653A25520D054BA4A4DC7B8E /* DayflowTests */,
+				0646E86906C21A345E252508 /* DayflowUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -359,6 +403,14 @@
 				9DAE36618083D0368B16D2B3 /* DayMath.swift in Sources */,
 				D9C72903F5295447FE296949 /* QuickParser.swift in Sources */,
 				94740111A7E1F7BFEB8B6BA1 /* WidgetSnapshot.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		72B7BF7CDCB6259B421D3B9F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				93D9EB8161F7516038B08B67 /* FlowTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -409,9 +461,31 @@
 			target = 1E9D23877698DD139B070AF5 /* DayflowWidgets */;
 			targetProxy = F94909FA5973668156ACDA20 /* PBXContainerItemProxy */;
 		};
+		3B673A23028307A2590287BD /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 28D180E47E35FD3B309F0EEE /* Dayflow */;
+			targetProxy = 698AE3A096018C10480D018E /* PBXContainerItemProxy */;
+		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		05F38B039B67B6B7F61F0744 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(DAYFLOW_BUNDLE_ID).uitests";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Dayflow;
+			};
+			name = Release;
+		};
 		2AE664A1C72E8174C2973C7E /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -582,6 +656,23 @@
 			};
 			name = Debug;
 		};
+		7059C080CD8FA06C94A15B3C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(DAYFLOW_BUNDLE_ID).uitests";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Dayflow;
+			};
+			name = Debug;
+		};
 		72A9A8EB940DDF37EA7EC6A1 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -660,6 +751,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		17F156D7831459ABA4C5434E /* Build configuration list for PBXNativeTarget "DayflowUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7059C080CD8FA06C94A15B3C /* Debug */,
+				05F38B039B67B6B7F61F0744 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		9ECC6487668716E848EB21E3 /* Build configuration list for PBXNativeTarget "Dayflow" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
