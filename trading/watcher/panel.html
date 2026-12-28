@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"><title>Chart coach</title><style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#e9f5ee);--sub:light-dark(#55605a,#9db3a7);--line:light-dark(#d5e3db,#1f3a2c);--mist:light-dark(#eafaf2,#0e2118)}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;padding:16px;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif;display:grid;gap:14px}
+#v{border-radius:14px;padding:16px;background:var(--mist)}#v.buy{background:#00713f;color:#fff}#v.sell{background:#a01648;color:#fff}h1{font-size:22px;line-height:1.15;margin:0 0 6px}p{margin:0}h2{font-size:14px;margin:0;color:var(--sub)}
+button,input[type=number],input[type=password]{min-height:40px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 15px system-ui,sans-serif}button{cursor:pointer}button.p{background:var(--ink);color:var(--bg)}button:disabled{opacity:.5}
+.r{display:flex;flex-wrap:wrap;gap:8px}.sub{color:var(--sub);font-size:13px}label{display:flex;gap:8px;align-items:center;margin-top:8px}:focus-visible{outline:3px solid #0b8ae6;outline-offset:2px}summary{cursor:pointer}input[type=password]{flex:1;min-width:0}
+</style></head><body>
+<div class="r"><button id="pick">Select chart</button><button id="go" class="p">Start watching</button><button id="look">Look now</button></div>
+<p class="sub" id="msg" role="status">Open your chart, then select it.</p>
+<div id="v" aria-live="polite"><h1 id="t">Ready when you are</h1><p id="a">I look after each 5-minute candle closes, from 9:35 to noon New York.</p><button id="cp" hidden style="margin-top:12px">Copy ticket for homebase</button></div>
+<div><h2>What I see</h2><p id="see">Nothing yet</p></div><div><h2>Lesson</h2><p id="les">Your first lesson shows up with the first look.</p></div>
+<p class="sub" id="use"></p>
+<details id="opt"><summary>Settings</summary><form id="kf" class="r" style="margin-top:8px"><input id="key" type="password" autocomplete="off" placeholder="Claude API key" aria-label="Claude API key"><button>Save key</button></form><p class="sub" id="ks"></p>
+<label><input type="checkbox" id="draw"> Draw levels and gaps on the chart</label><label><input type="checkbox" id="late"> Keep watching until 4:00</label><label>Most looks per day <input type="number" id="cap" min="1" max="200" style="width:84px"></label></details>
+<p class="sub">Practice only. Prices are read from a picture and can be wrong. Select just the chart, because that area is sent to Claude.</p>
+<script>{const $=i=>document.getElementById(i),C=window.coach;let run=false,tk='';
+const set=()=>C.send('set',{cap:parseInt($('cap').value,10),late:$('late').checked,draw:$('draw').checked});
+$('pick').onclick=()=>C.send('pick');$('look').onclick=()=>C.send('look');$('go').onclick=()=>C.send(run?'stop':'start');$('cp').onclick=()=>C.send('copy',tk);
+for(const i of['cap','late','draw'])$(i).onchange=set;$('kf').onsubmit=e=>{e.preventDefault();C.send('key',$('key').value);$('key').value=''};
+C.on('state',s=>{run=s.running;$('go').textContent=run?'Stop':'Start watching';$('look').disabled=s.busy;if(s.msg)$('msg').textContent=s.msg;else if(s.msg==='')$('msg').textContent=run?'Watching. Next look is after this candle closes.':'Done';$('use').textContent='Today: '+s.looks+' of '+s.cap+' looks, about $'+s.cost.toFixed(2);$('ks').textContent=s.saved?'A key is set. Save an empty box to remove it.':'No key entered here.';if(document.activeElement!==$('cap'))$('cap').value=s.cap;$('late').checked=s.late;$('draw').checked=s.draw});
+C.on('result',r=>{$('v').className=r.tone;$('t').textContent=r.title;$('a').textContent=r.act;$('see').textContent=(r.market?r.market+' at ':'At ')+r.clock+' New York. '+r.see;$('les').textContent=r.lesson;tk=r.ticket||'';$('cp').hidden=!tk});
+C.on('failed',m=>{$('v').className='';$('t').textContent='No reading';$('a').textContent=m+' Any earlier advice is out of date.';$('cp').hidden=true;tk=''});}</script></body></html>
