@@ -52,9 +52,18 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(text("Buy shipping labels", app).exists)
     }
 
+    func testMonthShowsEveryDay() {
+        let app = launch("month")
+        let cal = Calendar.current, month = cal.dateInterval(of: .month, for: Date())!
+        for offset in [0, 1, 6, 13, 27] {
+            let day = cal.date(byAdding: .day, value: offset, to: month.start)!
+            XCTAssertTrue(app.buttons[day.formatted(date: .complete, time: .omitted)].waitForExistence(timeout: 5), "Missing day \(offset + 1)")
+        }
+    }
+
     func testOneTapSchedule() {
         let app = launch("inbox")
-        let schedule = app.buttons["Schedule in the next open slot"]
+        let schedule = app.buttons.matching(NSPredicate(format: "label == %@", "Schedule in the next open slot"))
         XCTAssertTrue(schedule.firstMatch.waitForExistence(timeout: 10))
         let before = schedule.count
         schedule.firstMatch.tap()

@@ -53,6 +53,7 @@ struct WeekView: View {
                 }
                 .padding(.top, 10).padding(.bottom, 60)
             }
+            .scrollIndicators(.hidden)
         }
         .padding(.horizontal, 16)
     }
@@ -69,8 +70,9 @@ struct MonthView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7), spacing: 6) {
-                    ForEach(Array(grid.prefix(7)), id: \.self) { d in
-                        Text(d.formatted(.dateTime.weekday(.narrow))).font(.caption.weight(.medium)).foregroundStyle(.secondary).accessibilityHidden(true)
+                    // Keyed by column: sharing the dates' identity would hide the first week.
+                    ForEach(0..<7, id: \.self) { i in
+                        Text(grid[i].formatted(.dateTime.weekday(.narrow))).font(.caption.weight(.medium)).foregroundStyle(.secondary).accessibilityHidden(true)
                     }
                     ForEach(grid, id: \.self) { cell($0) }
                 }

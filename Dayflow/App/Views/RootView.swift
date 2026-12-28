@@ -110,7 +110,7 @@ private struct PlanBar: View {
             Picker("View", selection: Binding(get: { planner.mode }, set: { m in withAnimation(.snappy) { planner.mode = m } })) {
                 ForEach(PlanMode.allCases) { Text($0.rawValue).tag($0) }
             }
-            .pickerStyle(.segmented).labelsHidden().frame(maxWidth: 240)
+            .pickerStyle(.segmented).labelsHidden().frame(maxWidth: 240, alignment: .leading)
             Spacer(minLength: 0)
             if planner.mode != .today {
                 Text(planner.day.formatted(.dateTime.month(.abbreviated).year())).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)

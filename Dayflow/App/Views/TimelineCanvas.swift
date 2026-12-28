@@ -191,8 +191,9 @@ private struct BlockView: View {
 
     private var detail: String {
         let f = Date.FormatStyle(date: .omitted, time: .shortened)
+        if compact { return block.start.formatted(f) }
         let time = "\(block.start.formatted(f)) – \(block.end.formatted(f))"
-        guard !compact, let place = event?.location, !place.isEmpty else { return time }
+        guard let place = event?.location, !place.isEmpty else { return time }
         return time + "  ·  " + place
     }
     private func open() {
