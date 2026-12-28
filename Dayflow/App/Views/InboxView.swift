@@ -39,7 +39,7 @@ struct TaskRow: View {
     }
 
     private var details: some View {
-        HStack(spacing: 6) {
+        FlowLayout {
             if task.priority != .none { Chip(text: task.priority.label, symbol: "flag.fill", tint: task.priority.tint) }
             if let due = task.dueDate { Chip(text: dueLabel(due), symbol: "calendar", tint: task.isOverdue ? Priority.high.tint : .secondary) }
             if let c = task.category { Chip(text: c.label, tint: c.tint) }
@@ -126,10 +126,11 @@ struct InboxTray: View {
                         .contentShape(Capsule())
                         .onTapGesture { planner.panel = .task(t) }
                         .modifier(Draggable(item: .task(t), title: t.title))
+                        .accessibilityElement(children: .combine).accessibilityIdentifier("tray-\(t.title)")
                         .accessibilityAction(named: "Schedule in the next open slot") { planner.scheduleNext(t) }
                     }
                 }
-                .padding(.leading, 20).padding(.trailing, 88)
+                .padding(.horizontal, 20)
             }
             .padding(.vertical, 12)
         }

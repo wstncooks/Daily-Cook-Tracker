@@ -3,7 +3,7 @@ import CoreData
 import SwiftData
 import SwiftUI
 
-/// Launch with `-demo` to open the app on made-up data, without touching your calendar or iCloud.
+/// Launch with `-demo YES` to open the app on made-up data, without touching your calendar or iCloud.
 @MainActor
 enum Demo {
     nonisolated static var isOn: Bool { ProcessInfo.processInfo.arguments.contains("-demo") }
@@ -64,7 +64,7 @@ enum Demo {
     }
 }
 
-/// Launch once with `-initCloudKitSchema` to create every iCloud record type, before copying the schema to Production.
+/// Launch once with `-initCloudKitSchema YES` to create every iCloud record type, before copying the schema to Production.
 enum SchemaSetup {
     static func runIfAsked() {
         guard ProcessInfo.processInfo.arguments.contains("-initCloudKitSchema"), let id = Bundle.main.bundleIdentifier,

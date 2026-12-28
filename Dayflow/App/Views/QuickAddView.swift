@@ -25,7 +25,7 @@ struct QuickAddView: View {
         VStack(alignment: .leading, spacing: 18) {
             TextField("Dentist Tuesday 2pm for 1h", text: $text)
                 .textFieldStyle(.plain).font(.title2.weight(.semibold)).focused($focused).onSubmit(add).submitLabel(.done)
-                .accessibilityLabel("What's coming up?")
+                .accessibilityLabel("What's coming up?").accessibilityIdentifier("quick-add-text")
             HStack(spacing: 8) {
                 Picker("Save as", selection: Binding(get: { e.kind }, set: { override = $0 })) {
                     Text("Event").tag(QuickEntry.Kind.event)
@@ -33,7 +33,7 @@ struct QuickAddView: View {
                 }
                 .pickerStyle(.segmented).labelsHidden().frame(width: 150)
                 Spacer()
-                Button("Add", action: add).buttonStyle(.borderedProminent).tint(Color(hex: "D9482A")).disabled(e.title.isEmpty)
+                Button("Add", action: add).buttonStyle(.borderedProminent).tint(Color(hex: "D9482A")).disabled(e.title.isEmpty).accessibilityIdentifier("quick-add-save")
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {

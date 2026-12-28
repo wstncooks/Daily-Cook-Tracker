@@ -65,6 +65,27 @@ extension View {
     func glassCard(_ radius: CGFloat = 20) -> some View { modifier(GlassCard(radius: radius)) }
 }
 
+/// Wraps its items onto new lines.
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 6
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize { arrange(proposal.width ?? .infinity, subviews).size }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (view, p) in zip(subviews, arrange(bounds.width, subviews).points) {
+            view.place(at: CGPoint(x: bounds.minX + p.x, y: bounds.minY + p.y), proposal: .init(width: bounds.width, height: nil))
+        }
+    }
+    private func arrange(_ width: CGFloat, _ views: Subviews) -> (points: [CGPoint], size: CGSize) {
+        var points: [CGPoint] = [], x: CGFloat = 0, y: CGFloat = 0, row: CGFloat = 0, widest: CGFloat = 0
+        for v in views {
+            let s = v.sizeThatFits(.init(width: width.isFinite ? width : nil, height: nil))
+            if x > 0, x + s.width > width { x = 0; y += row + spacing; row = 0 }
+            points.append(CGPoint(x: x, y: y))
+            x += s.width + spacing; row = max(row, s.height); widest = max(widest, x - spacing)
+        }
+        return (points, CGSize(width: widest, height: y + row))
+    }
+}
+
 struct Chip: View {
     var text: String
     var symbol: String?

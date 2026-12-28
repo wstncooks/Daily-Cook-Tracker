@@ -6,7 +6,7 @@ A daily planner for iPhone (iOS 17+) and Mac (macOS 14+). It puts your calendar,
 
 `Dayflow.xcodeproj` is ready to open. After changing `project.yml` or adding files, regenerate it with `brew install xcodegen && xcodegen`.
 
-To look around with made-up data, choose Product → Scheme → Edit Scheme → Run → Arguments and add `-demo`.
+To look around with made-up data, choose Product → Scheme → Edit Scheme → Run → Arguments and add `-demo YES`.
 
 ## How it works
 
@@ -49,7 +49,7 @@ Your Team ID is at developer.apple.com/account under Membership details. You can
 
 TestFlight builds use iCloud's Production database, which starts empty. Skip this and sync works from Xcode but silently fails in TestFlight.
 
-1. In Edit Scheme → Run → Arguments, add `-initCloudKitSchema`. Run once on a device signed in to iCloud, wait for `iCloud schema is ready` in the console, then remove the argument.
+1. In Edit Scheme → Run → Arguments, add `-initCloudKitSchema YES`. Run once on a device signed in to iCloud, wait for `iCloud schema is ready` in the console, then remove the argument.
 2. At icloud.developer.apple.com, open CloudKit Database, choose your container, then **Deploy Schema Changes**.
 3. Repeat both steps whenever `App/Models` changes.
 

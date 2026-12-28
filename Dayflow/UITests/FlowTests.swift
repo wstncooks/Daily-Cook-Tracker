@@ -1,0 +1,63 @@
+import XCTest
+
+/// Drives the running app on made-up data, the way a person would.
+@MainActor
+final class FlowTests: XCTestCase {
+    private func launch(_ screen: String) -> XCUIApplication {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", "YES", "-screen", screen]
+        app.launch()
+        return app
+    }
+    private func add(_ text: String, _ app: XCUIApplication) {
+        app.buttons["quick-add"].firstMatch.tap()
+        let field = app.textFields["quick-add-text"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        // The first-run keyboard tip covers the keys.
+        if app.buttons["Continue"].waitForExistence(timeout: 1) { app.buttons["Continue"].tap() }
+        field.typeText(text)
+        app.buttons["quick-add-save"].tap()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 5))
+    }
+    private func text(_ part: String, _ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
+    }
+
+    func testFinishingTheLastTaskCompletesTheDay() {
+        let app = launch("complete")
+        XCTAssertTrue(text("4 of 4 tasks done", app).waitForExistence(timeout: 10))
+        add("Tape boxes today", app)
+        XCTAssertTrue(text("4 of 5 tasks done", app).waitForExistence(timeout: 5))
+        XCTAssertFalse(text("Day complete", app).exists)
+        app.buttons["Mark done"].firstMatch.tap()
+        XCTAssertTrue(text("Day complete", app).waitForExistence(timeout: 5))
+        XCTAssertTrue(text("5 of 5 tasks done", app).exists)
+    }
+
+    func testTypedEventLandsOnItsDay() {
+        let app = launch("week")
+        add("Haircut tomorrow 3pm for 45m", app)
+        XCTAssertTrue(text("Haircut", app).waitForExistence(timeout: 5))
+    }
+
+    func testDraggingATaskSchedulesIt() {
+        let app = launch("today")
+        let chip = app.descendants(matching: .any)["tray-Buy shipping labels"].firstMatch
+        XCTAssertTrue(chip.waitForExistence(timeout: 10))
+        chip.press(forDuration: 1.2, thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.6)), withVelocity: 250, thenHoldForDuration: 0.8)
+        XCTAssertTrue(chip.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(text("Buy shipping labels", app).exists)
+    }
+
+    func testOneTapSchedule() {
+        let app = launch("inbox")
+        let schedule = app.buttons["Schedule in the next open slot"]
+        XCTAssertTrue(schedule.firstMatch.waitForExistence(timeout: 10))
+        let before = schedule.count
+        schedule.firstMatch.tap()
+        XCTAssertTrue(text("Scheduled", app).waitForExistence(timeout: 5))
+        XCTAssertEqual(schedule.count, before - 1)
+    }
+}

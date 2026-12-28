@@ -41,6 +41,7 @@ struct TodayView: View {
                 .onAppear { scroll(proxy) }
                 .onChange(of: planner.day) { scroll(proxy) }
             }
+            .overlay(alignment: .bottomTrailing) { AddButton() }
             if showsTray { InboxTray() }
         }
         .overlay { Confetti(trigger: planner.celebrations, count: 90, speed: 420, gravity: 420, life: 2.2) }

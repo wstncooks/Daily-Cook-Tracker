@@ -57,7 +57,6 @@ struct RootView: View {
         TabView(selection: $tab) {
             VStack(spacing: 0) { PlanBar(); plan(tray: true) }
                 .background(.page)
-                .overlay(alignment: .bottomTrailing) { AddButton() }
                 .tabItem { Label("Plan", systemImage: "calendar.day.timeline.left") }.tag(0)
             InboxView()
                 .background(.page)
@@ -71,7 +70,6 @@ struct RootView: View {
         HStack(spacing: 0) {
             VStack(spacing: 0) { PlanBar(); plan(tray: false) }
                 .frame(minWidth: 520)
-                .overlay(alignment: .bottomTrailing) { AddButton() }
             Rectangle().fill(.hairline).frame(width: 1)
             InboxView().frame(width: 330)
         }
@@ -83,8 +81,8 @@ struct RootView: View {
         ZStack {
             switch planner.mode {
             case .today: TodayView(showsTray: tray).transition(.opacity.combined(with: .scale(scale: 0.98)))
-            case .week: WeekView().transition(.opacity.combined(with: .scale(scale: 0.98)))
-            case .month: MonthView().transition(.opacity.combined(with: .scale(scale: 0.98)))
+            case .week: WeekView().overlay(alignment: .bottomTrailing) { AddButton() }.transition(.opacity.combined(with: .scale(scale: 0.98)))
+            case .month: MonthView().overlay(alignment: .bottomTrailing) { AddButton() }.transition(.opacity.combined(with: .scale(scale: 0.98)))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -138,7 +136,7 @@ private struct PlanBar: View {
     }
 }
 
-private struct AddButton: View {
+struct AddButton: View {
     @Environment(Planner.self) private var planner
     var body: some View {
         Button { Haptics.tap(); planner.panel = .quickAdd(nil) } label: {
@@ -146,6 +144,6 @@ private struct AddButton: View {
                 .background(Color(hex: "D9482A"), in: Circle())
                 .shadow(color: .black.opacity(0.25), radius: 12, y: 5)
         }
-        .buttonStyle(.plain).padding(20).accessibilityLabel("Add").help("Add (⌘K)")
+        .buttonStyle(.plain).padding(20).accessibilityLabel("Add").accessibilityIdentifier("quick-add").help("Add (⌘K)")
     }
 }

@@ -85,7 +85,20 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: $(DAYFLOW_BUNDLE_ID).tests
+  DayflowUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies: [{target: Dayflow}]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: $(DAYFLOW_BUNDLE_ID).uitests
+        TEST_TARGET_NAME: Dayflow
 schemes:
+  DayflowUITests:
+    build: {targets: {DayflowUITests: [test]}}
+    test: {config: Debug, targets: [DayflowUITests]}
   Dayflow:
     build: {targets: {Dayflow: all, DayflowTests: [test]}}
     run: {config: Debug}

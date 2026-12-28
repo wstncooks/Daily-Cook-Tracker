@@ -42,15 +42,21 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild test -project Dayflow.xcodeproj -scheme Dayflow -destination 'platform=macOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a build.log | grep -E 'error:|Test Case.*(passed|failed)|Executed|\*\* '
-      - name: iPhone screenshots
+      - name: Interface tests
         if: matrix.name == 'iOS'
+        run: |
+          set -o pipefail
+          id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k,v in sorted(d.items()) if 'iOS' in k for x in v if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'Max' not in x['name']][-1])")
+          xcodebuild test -project Dayflow.xcodeproj -scheme DayflowUITests -destination "id=$id" -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a build.log | grep -E 'error:|Test Case.*(passed|failed)|Executed|\*\* '
+      - name: iPhone screenshots
+        if: always() && matrix.name == 'iOS'
         run: |
           mkdir -p shots
           id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k,v in sorted(d.items()) if 'iOS' in k for x in v if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'Max' not in x['name']][-1])")
           xcrun simctl bootstatus "$id" -b >/dev/null
           xcrun simctl install "$id" build/Build/Products/Debug-iphonesimulator/Dayflow.app
           app=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' build/Build/Products/Debug-iphonesimulator/Dayflow.app/Info.plist)
-          shot() { xcrun simctl launch --terminate-running-process "$id" "$app" -demo -screen "$1" -look "$2"; sleep 6; xcrun simctl io "$id" screenshot "shots/iphone-$1-$2.png"; }
+          shot() { xcrun simctl launch --terminate-running-process "$id" "$app" -demo YES -screen "$1" -look "$2"; sleep 6; xcrun simctl io "$id" screenshot "shots/iphone-$1-$2.png"; }
           shot today dark
           for s in week month inbox add task settings complete; do shot $s dark; done
           shot today light
@@ -60,8 +66,9 @@ jobs:
         run: |
           mkdir -p shots
           for s in today week month; do
-            build/Build/Products/Debug/Dayflow.app/Contents/MacOS/Dayflow -demo -screen $s >> shots/mac.log 2>&1 & p=$!
-            sleep 6; screencapture -x "shots/mac-$s.png"; kill $p; wait $p || true
+            open -n build/Build/Products/Debug/Dayflow.app --args -demo YES -screen $s; sleep 8
+            swift -e 'import CoreGraphics; for w in CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! [[String: Any]] where w["kCGWindowOwnerName"] as? String == "Dayflow" { print("CHECK window", w["kCGWindowBounds"]!) }' | tr '\n' ' '; echo
+            screencapture -x "shots/mac-$s.png"; pkill -x Dayflow; sleep 1
           done
       - uses: actions/upload-artifact@v4
         if: always()
@@ -76,7 +83,7 @@ jobs:
   # Temporary: puts the generated project and screenshots into the branch.
   publish:
     needs: build
-    if: contains(github.event.head_commit.message, '[publish]')
+    if: ${{ !cancelled() && contains(github.event.head_commit.message, '[publish]') }}
     runs-on: ubuntu-latest
     permissions: {contents: write}
     steps:
@@ -84,6 +91,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: {path: /tmp/art}
       - run: |
+          sudo apt-get install -y imagemagick >/dev/null
           cp -r /tmp/art/iOS/Dayflow.xcodeproj /tmp/art/iOS/App /tmp/art/iOS/Widgets .
           mkdir -p Screenshots
           for f in /tmp/art/iOS/shots/*.png; do convert "$f" -resize 600x -quality 88 "Screenshots/$(basename "$f" .png).jpg"; done
