@@ -10,6 +10,7 @@ A shared planner for two people: tasks, goals, habits, a weekly check-in, and Wh
 ## Features
 
 - **Today:** each person's focus and mood, today's and overdue tasks, habits, sales snapshot with goal pace, the week at a glance, and shoutouts to each other.
+- **Schedule:** your Google Calendar next to your tasks. Week grid on a computer, day list on a phone. Add events by typing (`Dentist Tuesday 2pm`), or edit and delete them; changes save to Google. Shortcuts: arrow keys, `t` for today, `n` for a new event.
 - **Tasks:** plan by day, week, month, quarter, year or someday. Filter by person. Repeating tasks (daily, weekdays, weekly, every 2 weeks, monthly).
   Quick-add understands `tomorrow`, `fri`, `12/24`, `this week`, `next month`, `!high`, `#business`, `@name`, `@both`, `every day`.
 - **Goals:** counters, milestone checklists, and **Whatnot sales goals** that track automatically (gross, profit, items, streams or hours live) with an on-pace marker and "$ per day / per stream to hit it".
@@ -19,6 +20,10 @@ A shared planner for two people: tasks, goals, habits, a weekly check-in, and Wh
 - **Habits:** shared or individual, with weekly targets, streaks and a 16-week grid.
 - **Calendar:** month view with tasks and daily sales.
 - **Weekly check-in:** wins, struggles, gratitude and next week's top 3, next to that week's stats.
+
+## Google Calendar
+
+Works in the published Claude artifact only. It uses each viewer's own Google Calendar connector (Claude → Settings → Connectors), so there are no API keys. Events are read live and are never saved in the shared tracker data. The artifact must declare the `mcp` capability for `Google Calendar` with `list_calendars`, `list_events`, `create_event`, `update_event` and `delete_event`.
 
 ## Development
 

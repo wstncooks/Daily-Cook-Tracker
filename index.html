@@ -10,6 +10,7 @@
 </head>
 <body>
 <title>Daily Cook Tracker</title>
+<meta name="claude:search" content="A shared planner for a couple: daily tasks, goals, habits, a weekly check-in and live-stream sales tracking. Its Schedule screen shows and edits the viewer's Google Calendar as a week grid on a computer and a day list on a phone. Clean green and white app with a side menu or bottom tabs. Also called a family organizer, planner or calendar app.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -243,8 +244,51 @@ tr.click:hover td{background:var(--surface-2)}
 .cell.sel{background:var(--accent-soft)}
 .cell .d{font-weight:800;font-size:.85rem}
 .cell .ct{font-size:.7rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell .ct-ev{color:var(--c);font-weight:700}
 .cell .sale{font-size:.72rem;font-weight:800;color:var(--accent)}
-@media (max-width:620px){.cell{min-height:58px;padding:4px}.cell .ct{display:none}}
+@media (max-width:620px){.cell{min-height:58px;padding:4px}.cell .ct{display:none}.cell .ct-ev{display:block;height:4px;border-radius:2px;background:var(--c);font-size:0}}
+
+/* schedule */
+.cal-0{--c:var(--accent)}.cal-1{--c:var(--warn)}.cal-2{--c:var(--a)}.cal-3{--c:var(--b)}
+.cal-dot{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.ev{display:grid;grid-template-columns:132px minmax(0,1fr);gap:10px;width:100%;text-align:left;border:0;background:transparent;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer;min-height:44px;align-items:baseline}
+.ev:hover{background:var(--surface-2)}
+.ev-w{font-size:.85rem;font-weight:700;color:var(--c)}
+.ev-t{display:flex;flex-direction:column;overflow-wrap:anywhere;min-width:0}
+.ev-t b{font-weight:600}
+.past .ev-w,.past .ev-t b{color:var(--muted)}
+.declined b,.tg-chip.declined{text-decoration:line-through;opacity:.65}
+.ev-desc{white-space:pre-wrap;overflow-wrap:anywhere;max-height:40vh;overflow:auto}
+.form-err{color:var(--bad);font-weight:600;font-size:.88rem;margin-top:10px}
+.form-err:empty{display:none}
+.wday.sel{background:var(--accent-soft)}
+.sch-day{padding:14px 0;border-bottom:1px solid var(--line)}
+.sch-day:first-child{padding-top:0}.sch-day:last-child{border-bottom:0;padding-bottom:0}
+.tg-card{padding:0;overflow:hidden}
+.tg-head,.tg-all,.tg-body{display:grid;grid-template-columns:56px repeat(var(--n),minmax(0,1fr))}
+.tg-head{border-bottom:1px solid var(--line)}
+.tg-d{border:0;background:transparent;padding:8px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;font-size:.78rem;font-weight:700;color:var(--muted)}
+.tg-d b{font-family:var(--f-display);font-size:1.15rem;color:var(--ink);width:34px;height:34px;display:grid;place-items:center;border-radius:50%}
+.tg-d.today b{background:var(--accent);color:var(--accent-ink)}
+.tg-all{border-bottom:1px solid var(--line);max-height:112px;overflow-y:auto}
+.tg-all>div{padding:3px;min-height:30px;display:flex;flex-direction:column;gap:2px;min-width:0;border-left:1px solid var(--line)}
+.tg-l{font-size:.7rem;color:var(--muted);text-align:right;padding:7px 8px 0 0}
+.tg-chip{border:0;border-radius:5px;padding:3px 6px;font-size:.75rem;font-weight:700;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;flex:none;background:color-mix(in srgb,var(--c) 18%,var(--surface));color:var(--ink)}
+.task-chip{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.task-chip.done{color:var(--muted);text-decoration:line-through}
+.tg-scroll{max-height:calc(100vh - 330px);min-height:420px;overflow-y:auto}
+.tg-body{position:relative}
+.tg-hours{position:relative}
+.tg-hours span{position:absolute;right:8px;transform:translateY(-50%);font-size:.7rem;color:var(--muted);white-space:nowrap}
+.tg-col{position:relative;border-left:1px solid var(--line);cursor:pointer;background:repeating-linear-gradient(to bottom,transparent 0 47px,var(--line) 47px 48px)}
+.tg-col.today{background-color:color-mix(in srgb,var(--accent) 5%,transparent)}
+.tg-ev{position:absolute;border:0;border-radius:6px;padding:3px 6px;text-align:left;overflow:hidden;cursor:pointer;font-size:.75rem;line-height:1.25;display:flex;flex-direction:column;background:var(--c);color:var(--surface);box-shadow:0 0 0 1px var(--surface)}
+.tg-ev b{overflow-wrap:anywhere;font-weight:700;overflow:hidden}
+.tg-ev span{white-space:nowrap}
+.tg-ev.free{background:color-mix(in srgb,var(--c) 18%,var(--surface));color:var(--ink)}
+.tg-ev.past{opacity:.75}
+.tg-now{position:absolute;left:0;right:0;height:2px;background:var(--live);pointer-events:none;z-index:2}
+@media (max-width:820px){input[type=text],input[type=number],input[type=date],input[type=time],input[type=search],select,textarea,.focus input{font-size:16px}.btn.icon{width:44px;height:44px}.tg-scroll{max-height:none}.ev{grid-template-columns:104px minmax(0,1fr)}}
 
 /* modal */
 .scrim{position:fixed;inset:0;background:rgba(10,15,12,.45);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
@@ -290,6 +334,7 @@ const safeLS = { get(k){ try { return localStorage.getItem(k); } catch { return 
 
 const ICON = {
   today:'<path d="M3 10h18M7 3v4M17 3v4"/><rect x="3" y="5" width="18" height="16" rx="3"/><circle cx="12" cy="15" r="2"/>',
+  schedule:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   tasks:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>',
   goals:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
   sales:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
@@ -511,9 +556,9 @@ function habitStreak(h){
 }
 
 /* ---------- UI state ---------- */
-const ui = {taskTab: "day", anchor: todayS(), person: "all", showDone: true, salesRange: "30", goalFilter: "active", calMonth: todayS().slice(0, 7) + "-01", calSel: todayS(), reviewWeek: null};
-const VIEWS = ["today","tasks","goals","sales","live","habits","calendar","review","settings"];
-const LABEL = {today:"Today",tasks:"Tasks",goals:"Goals",sales:"Sales",live:"Go Live",habits:"Habits",calendar:"Calendar",review:"Check-in",settings:"Settings"};
+const ui = {taskTab: "day", anchor: todayS(), person: "all", showDone: true, salesRange: "30", goalFilter: "active", calMonth: todayS().slice(0, 7) + "-01", calSel: todayS(), reviewWeek: null, schDay: todayS(), schScroll: null};
+const VIEWS = ["today","schedule","tasks","goals","sales","live","habits","calendar","review","settings"];
+const LABEL = {today:"Today",schedule:"Schedule",tasks:"Tasks",goals:"Goals",sales:"Sales",live:"Go Live",habits:"Habits",calendar:"Calendar",review:"Check-in",settings:"Settings"};
 const view = () => { const h = location.hash.slice(1); return VIEWS.includes(h) ? h : "today"; };
 window.addEventListener("hashchange", () => { $("#sheet").innerHTML = ""; render(); window.scrollTo(0, 0); });
 
@@ -531,7 +576,7 @@ function renderChrome(){
       <div class="seg">${["a", "b"].map(k => `<button data-act="setme" data-k="${k}" class="${me === k ? "on" : ""}">${esc(c.names[k])}</button>`).join("")}</div>
       <div class="small muted">${backend === "cloud" ? "Synced for both of you" : backend === "local" ? "Saved on this device" : "Connecting…"}</div>
     </div>`;
-  const tabs = ["today", "tasks", "live", "sales"];
+  const tabs = ["today", "schedule", "tasks", "live", "sales"];
   $("#tabbar").innerHTML = tabs.map(k => `<a href="#${k}" class="${v === k ? "on" : ""}" ${k === "live" && l ? 'style="color:var(--live)"' : ""}>${ic(k)}${k === "live" && l ? "LIVE" : LABEL[k]}</a>`).join("") + `<button data-act="more" class="${tabs.includes(v) ? "" : "on"}" style="${tabs.includes(v) ? "" : "color:var(--accent)"}">${ic("more")}More</button>`;
 }
 
@@ -612,6 +657,7 @@ function vToday(){
     </div>
   </div>
   <div class="grid g2">${focusCard("a")}${focusCard("b")}</div>
+  ${todayEvents()}
   <div class="grid g-side">
     <div class="card">
       <div class="card-h"><div><h2>Today's tasks</h2><div class="small muted num">${doneCount} of ${td.length} done${ov.length ? ` · ${ov.length} overdue` : ""}</div></div>${personSeg()}</div>
@@ -869,25 +915,341 @@ function vCalendar(){
   const start = weekStartOf(first); const cells = [];
   for (let i = 0; i < 42; i++) { const d = addDays(start, i); if (i >= 35 && d.getMonth() !== m.getMonth()) break; cells.push(d); }
   const ws = +cfg().weekStart || 0;
-  const sel = ui.calSel; const selTasks = sortTasks(dayTasks(sel), sel); const selStreams = streamsIn(sel, sel);
+  const sel = ui.calSel; const selEvents = dayEvents(sel); const selTasks = sortTasks(dayTasks(sel), sel); const selStreams = streamsIn(sel, sel);
   const monthG = metric(streamsIn(ymd(first), ymd(new Date(m.getFullYear(), m.getMonth() + 1, 0))), "gross");
   return `
   <div class="page-h"><div><div class="eyebrow">Overview</div><h1>${MON[m.getMonth()]} ${m.getFullYear()}</h1><div class="small muted num">${esc(money(monthG))} in Whatnot sales this month</div></div>
   <div class="row"><button class="btn icon" data-act="cal" data-n="-1" aria-label="Previous month">${ic("left")}</button><button class="btn sm" data-act="cal" data-n="0">Today</button><button class="btn icon" data-act="cal" data-n="1" aria-label="Next month">${ic("right")}</button></div></div>
+  ${gcNotice()}
   <div class="grid g-side">
     <div class="card" style="padding:12px"><div class="cal">
       ${[...Array(7)].map((_, i) => `<div class="dow">${DOW[(ws + i) % 7]}</div>`).join("")}
       ${cells.map(d => { const ds = ymd(d); const tl = dayTasks(ds); const g = metric(streamsIn(ds, ds), "gross"); const open = tl.filter(x => !doneOn(x, ds));
-        return `<button class="cell ${d.getMonth() !== m.getMonth() ? "out" : ""} ${ds === t ? "today" : ""} ${ds === sel ? "sel" : ""}" data-act="calsel" data-ds="${ds}"><span class="d">${d.getDate()}</span>${g ? `<span class="sale num">${esc(money(g))}</span>` : ""}${open.slice(0, 2).map(x => `<span class="ct">• ${esc(x.title)}</span>`).join("")}${tl.length ? `<span class="dots" style="justify-content:flex-start">${tl.slice(0, 5).map(x => `<i class="${doneOn(x, ds) ? "on" : ""}"></i>`).join("")}</span>` : ""}</button>`; }).join("")}
+        return `<button class="cell ${d.getMonth() !== m.getMonth() ? "out" : ""} ${ds === t ? "today" : ""} ${ds === sel ? "sel" : ""}" data-act="calsel" data-ds="${ds}"><span class="d">${d.getDate()}</span>${g ? `<span class="sale num">${esc(money(g))}</span>` : ""}${dayEvents(ds).slice(0, 2).map(x => `<span class="ct ct-ev cal-${(calOf(x.cal) || {i: 0}).i % 4}">${x.allDay ? "" : esc(fmtT(x.s)) + " "}${esc(x.title)}</span>`).join("")}${open.slice(0, 2).map(x => `<span class="ct">• ${esc(x.title)}</span>`).join("")}${tl.length ? `<span class="dots" style="justify-content:flex-start">${tl.slice(0, 5).map(x => `<i class="${doneOn(x, ds) ? "on" : ""}"></i>`).join("")}</span>` : ""}</button>`; }).join("")}
     </div></div>
     <div class="card">
       <div class="card-h"><h2>${esc(fmtDate(sel, {weekday: "long", month: "long", day: "numeric"}))}</h2></div>
+      ${selEvents.length ? `<div style="margin-bottom:12px">${selEvents.map(e => evRow(e, sel)).join("")}</div>` : ""}
+      ${G.mcp && !G.blocked ? `<div style="margin-bottom:12px"><button class="btn sm" data-act="gc-new" data-ds="${sel}">${ic("plus")}Add event</button></div>` : ""}
       ${quickAdd("qa-cal", {horizon: "day", date: sel, owner: me}, "Add a task for this day")}
       <div class="tlist">${selTasks.length ? selTasks.map(x => taskRow(x, sel)).join("") : '<div class="small muted" style="padding:10px 0">No tasks.</div>'}</div>
       <div class="group-h">Streams</div>
       ${selStreams.length ? selStreams.map(s => `<div class="row between" style="padding:6px 0;cursor:pointer" data-act="edit-stream" data-id="${esc(s.id)}"><span>${esc(s.title || "Stream")}</span><b class="num">${esc(money(s.gross))}</b></div>`).join("") : `<div class="small muted">None. <a href="#calendar" data-act="new-stream" data-ds="${sel}">Log one</a></div>`}
     </div>
   </div>`;
+}
+
+/* ---------- GOOGLE CALENDAR ----------
+   Reads and writes the viewer's own calendars through their Claude connector.
+   Events stay in memory only: they are never written to the shared tracker data. */
+const GC = "Google Calendar", GC_FRESH = 120000, GC_TYPES = ["DEFAULT", "OUT_OF_OFFICE", "FOCUS_TIME", "FROM_GMAIL", "BIRTHDAY"];
+const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const G = {mcp: null, ready: false, cals: null, months: new Map(), busy: new Map(), seq: 0, err: null, blocked: false, partial: ""};
+let gcHidden = new Set(); try { gcHidden = new Set(JSON.parse(safeLS.get("dct.gc.hidden") || "[]")); } catch {}
+const GC_DENIED = ["needs_reauth", "server_not_connected", "server_not_found", "selection_required", "not_in_manifest", "blocked_by_policy", "approval_required", "consent_required", "not_granted", "capability_disabled", "capability_removed", "user_changed"];
+const GC_MSG = {
+  needs_reauth: "Google Calendar needs you to sign in again. Open Settings → Connectors in Claude, reconnect it, then try again.",
+  server_not_connected: "Google Calendar isn't connected to your Claude account. Add it in Settings → Connectors, then try again.",
+  selection_required: "You have more than one Google Calendar connection. Reload this page and choose which one to use.",
+  not_in_manifest: "This tracker isn't allowed to use your Google Calendar yet. Tap Try again and choose Allow.",
+  blocked_by_policy: "Your organization's settings block this Google Calendar action.",
+  approval_required: "Claude needs your OK to use Google Calendar. Tap Try again and choose Allow.",
+  consent_required: "Claude needs your OK to use Google Calendar. Tap Try again and choose Allow.",
+  server_unavailable: "Google Calendar isn't responding right now. It will try again shortly."
+};
+const gcMsg = e => (e && GC_MSG[e.code]) || (e && GC_DENIED.includes(e.code) ? "Google Calendar isn't available in this view. Reload the page to try again." : "Couldn't load Google Calendar. It will try again shortly.");
+const gcCall = async (tool, input, opts) => { const r = await G.mcp.callTool(GC, tool, input, opts); return r.payload && typeof r.payload === "object" ? r.payload : {}; };
+const gcRead = (tool, input) => gcCall(tool, input, {cache: {refresh: true}});
+
+async function initCalendar(){
+  const c = window.claude;
+  if (c && typeof c.use === "function") { try { G.mcp = await c.use("mcp"); } catch { G.mcp = null; } }
+  G.ready = true; scheduleRender(); gcNeed();
+}
+const monthKey = ds => ds.slice(0, 7);
+function gcRange(){ // dates the current screen shows
+  const v = view(), t = todayS();
+  if (v === "today") return [t, t];
+  if (v === "schedule") return schDays().filter((_, i, a) => i === 0 || i === a.length - 1);
+  if (v === "calendar") { const s = weekStartOf(pd(ui.calMonth)); return [ymd(s), ymd(addDays(s, 41))]; }
+  return null;
+}
+function gcNeed(force){
+  if (!G.mcp || (G.blocked && !force)) return;
+  const r = gcRange(); if (!r) return;
+  const a = r[0], b = r[r.length - 1], keys = [];
+  for (let k = monthKey(a) + "-01"; k <= b; k = shift("month", k, 1)) keys.push(monthKey(k));
+  const due = keys.filter(k => { const m = G.months.get(k); return force || (!G.busy.has(k) && (!m || Date.now() - m.at > GC_FRESH)); });
+  if (due.length) gcLoad(due);
+}
+async function gcLoad(keys){
+  const seq = ++G.seq; keys.forEach(k => G.busy.set(k, seq));
+  const mine = k => G.busy.get(k) === seq;
+  try {
+    if (!G.cals) {
+      const p = await gcRead("list_calendars", {pageSize: 250});
+      G.cals = (p.calendars || []).map((c, i) => ({id: c.id, name: c.summary || c.id, i, role: ""}));
+    }
+    const cals = G.cals.filter(c => !gcHidden.has(c.id)); const failed = [];
+    for (const k of keys) {
+      const lists = await Promise.all(cals.map(async c => {
+        const out = []; let pageToken;
+        try {
+          do {
+            const p = await gcRead("list_events", {calendarId: c.id, startTime: `${k}-01T00:00:00`, endTime: `${shift("month", k + "-01", 1)}T00:00:00`, timeZone: TZ, orderBy: "startTime", eventType: GC_TYPES, pageSize: 250, ...(pageToken ? {pageToken} : {})});
+            if (p.accessRole) c.role = p.accessRole;
+            (p.events || []).forEach(e => { const x = gcNorm(e, c); if (x) out.push(x); });
+            pageToken = p.nextPageToken;
+          } while (pageToken);
+        } catch (e) {
+          if (GC_DENIED.includes(e && e.code) || cals.length === 1) throw e;
+          failed.push(c.name); const old = G.months.get(k); return old ? old.list.filter(x => x.cal === c.id) : [];
+        }
+        return out;
+      }));
+      if (failed.length && failed.length >= cals.length * keys.length) throw {code: "server_unavailable"};
+      if (mine(k)) G.months.set(k, {at: Date.now(), list: lists.flat()});
+    }
+    G.partial = [...new Set(failed)].join(", "); G.err = null; G.blocked = false;
+  } catch (e) {
+    G.err = e || {code: "upstream_error"};
+    if (GC_DENIED.includes(G.err.code)) { G.blocked = true; G.months.clear(); G.cals = null; }
+    else keys.forEach(k => { if (mine(k)) { const m = G.months.get(k); G.months.set(k, {at: Date.now(), list: m ? m.list : [], failed: !m}); } });
+  }
+  keys.forEach(k => { if (mine(k)) G.busy.delete(k); });
+  scheduleRender();
+}
+function gcNorm(e, c){
+  if (!e || !e.id || !e.start || !e.end || e.status === "cancelled") return null;
+  const allDay = !!e.start.date;
+  const s = allDay ? pd(e.start.date) : new Date(e.start.dateTime), en = allDay ? pd(e.end.date) : new Date(e.end.dateTime);
+  if (isNaN(s) || isNaN(en)) return null;
+  const guests = (e.attendees || []).filter(a => !a.self && !a.resource);
+  const self = (e.attendees || []).find(a => a.self);
+  return {key: c.id + "|" + e.id, id: e.id, cal: c.id, title: e.summary || "(No title)", allDay, s, e: en, loc: e.location || "", desc: e.description || "",
+    link: /^https:\/\//.test(e.htmlLink || "") ? e.htmlLink : "", guests: guests.length, declined: !!self && self.responseStatus === "declined",
+    free: e.transparency === "transparent", repeats: !!(e.recurringEventId || (e.recurrenceData || e.recurrence || []).length),
+    own: (!e.organizer || !!e.organizer.self) && (!e.eventType || e.eventType === "DEFAULT")};
+}
+const calOf = id => (G.cals || []).find(c => c.id === id);
+const calWritable = c => !!c && (c.role === "owner" || c.role === "writer");
+function gcFind(key){ for (const m of G.months.values()) { const x = m.list.find(e => e.key === key); if (x) return x; } return null; }
+function dayEvents(ds){
+  const a = pd(ds), b = addDays(a, 1), seen = new Set(), out = [];
+  for (const m of G.months.values()) m.list.forEach(e => {
+    if (seen.has(e.key) || gcHidden.has(e.cal)) return;
+    if (e.s < b && (e.e > a || (+e.s === +e.e && e.s >= a))) { seen.add(e.key); out.push(e); }
+  });
+  return out.sort((x, y) => (y.allDay - x.allDay) || (x.s - y.s) || (y.e - x.e) || x.title.localeCompare(y.title));
+}
+const fmtT = d => d.toLocaleTimeString("en-US", {hour: "numeric", minute: d.getMinutes() ? "2-digit" : undefined});
+const evCls = e => `cal-${(calOf(e.cal) || {i: 0}).i % 4}${e.free ? " free" : ""}${e.declined ? " declined" : ""}${!e.allDay && e.e < new Date() ? " past" : ""}`;
+function evWhen(e, ds){
+  if (e.allDay) return "All day";
+  const a = pd(ds), b = addDays(a, 1);
+  if (e.s < a && e.e > b) return "All day";
+  if (e.s < a) return "Until " + fmtT(e.e);
+  if (e.e > b) return "From " + fmtT(e.s);
+  return +e.s === +e.e ? fmtT(e.s) : `${fmtT(e.s)} – ${fmtT(e.e)}`;
+}
+const evRow = (e, ds) => `<button class="ev ${evCls(e)}" data-act="gc-open" data-key="${esc(e.key)}"><span class="ev-w num">${esc(evWhen(e, ds))}</span><span class="ev-t"><b>${esc(e.title)}</b>${e.loc ? `<span class="small muted">${esc(e.loc)}</span>` : ""}</span></button>`;
+const gcLoading = ds => !!G.mcp && !G.blocked && !G.months.has(monthKey(ds));
+function gcNotice(){
+  if (!G.ready) return "";
+  if (!G.mcp) return `<div class="banner info"><span>${window.claude ? "Google Calendar isn't available in this view. Reload the page, or open the tracker in Claude." : "Google Calendar works when you open this tracker in Claude. This copy shows your tasks only."}</span></div>`;
+  if (G.err) return `<div class="banner"><span>${esc(gcMsg(G.err))}</span><button class="btn sm" data-act="gc-retry">Try again</button></div>`;
+  if (G.partial) return `<div class="banner"><span>Couldn't refresh: ${esc(G.partial)}. Your other calendars are up to date.</span><button class="btn sm" data-act="gc-retry">Try again</button></div>`;
+  return "";
+}
+
+/* typed events: "Dentist Tuesday 2pm", "Lunch with Sam 1/8 12-1:30pm", "Trip Feb 3" */
+function parseEvent(text, baseDs){
+  let s = " " + text + " "; const now = new Date(), t0 = pd(todayS());
+  const take = (re, fn) => { const m = s.match(re); if (!m || fn(m) === false) return false; s = s.replace(m[0], " "); return true; };
+  let day = null, start = null, end = null, dur = null;
+  const mins = (h, m, ap) => { h = +h; m = +(m || 0); if (h > 23 || m > 59 || (ap && (h > 12 || h < 1))) return null; if (ap) h = h % 12 + (/^p/i.test(ap) ? 12 : 0); return h * 60 + m; };
+  take(/\sfor (\d+(?:\.\d+)?) ?(h|hr|hrs|hours?|m|mins?|minutes?)(?=\s)/i, m => { dur = Math.round(+m[1] * (/^h/i.test(m[2]) ? 60 : 1)); return dur > 0; });
+  take(/\s(?:from |at )?(\d{1,2})(?::(\d{2}))? ?(am|pm|a|p)? ?(?:-|–|to|until) ?(\d{1,2})(?::(\d{2}))? ?(am|pm|a|p)(?=[\s,.])/i, m => {
+    const e = mins(m[4], m[5], m[6]); let a = mins(m[1], m[2], m[3] || m[6]); if (e == null || a == null) return false;
+    if (!m[3] && a >= e) a -= 720; if (a < 0) a += 1440;
+    start = a; end = e <= a ? e + 1440 : e;
+  })
+  || take(/\s(?:from |at )?([01]?\d|2[0-3]):([0-5]\d) ?(?:-|–|to|until) ?([01]?\d|2[0-3]):([0-5]\d)(?=[\s,.])/i, m => { start = mins(m[1], m[2]); end = mins(m[3], m[4]); if (end <= start) end += 1440; })
+  || take(/\s(?:at )?(\d{1,2})(?::(\d{2}))?( ?am| ?pm|a|p)(?=[\s,.])/i, m => { start = mins(m[1], m[2], m[3] && m[3].trim()); return start != null; })
+  || take(/\s(?:at )?([01]?\d|2[0-3]):([0-5]\d)(?=[\s,.])/i, m => { start = mins(m[1], m[2]); })
+  || take(/\sat (\d{1,2})(?=[\s,.])/i, m => { const h = +m[1]; if (h < 1 || h > 23) return false; start = (h < 8 ? h + 12 : h) * 60; })
+  || take(/\s(?:at )?(noon|midnight)(?=[\s,.])/i, m => { start = /noon/i.test(m[1]) ? 720 : 0; });
+  const real = (y, mo, d) => { const x = new Date(y, mo, d); return x.getMonth() === mo && x.getDate() === d ? x : null; };
+  const md = (mo, d, y) => { let x = real(y || t0.getFullYear(), mo, d); if (x && !y && x < t0) x = real(t0.getFullYear() + 1, mo, d); if (!x) return false; day = x; };
+  take(/\s(?:on )?(today|tonight)(?=[\s,.])/i, () => { day = t0; })
+  || take(/\s(?:on )?(tomorrow|tmrw)(?=[\s,.])/i, () => { day = addDays(t0, 1); })
+  || take(/\s(?:on )?(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?(?=[\s,.])/, m => md(+m[1] - 1, +m[2], m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : 0))
+  || take(/\s(?:on )?(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.? (\d{1,2})(?:st|nd|rd|th)?(?:,? (\d{4}))?(?=[\s,.])/i, m => md(MON.findIndex(x => x.slice(0, 3).toLowerCase() === m[1].slice(0, 3).toLowerCase()), +m[2], +m[3] || 0))
+  || take(/\s(?:on )?(next |this )?(sun(?:day)?|mon(?:day)?|tue(?:s|sday)?|wed(?:s|nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?)(?=[\s,.])/i, m => {
+    const want = DOW.findIndex(d => d.toLowerCase() === m[2].slice(0, 3).toLowerCase()); let d = t0; while (d.getDay() !== want) d = addDays(d, 1);
+    if (/next/i.test(m[1] || "")) { const wk = weekStartOf(addDays(t0, 7)); d = wk; while (d.getDay() !== want) d = addDays(d, 1); } day = d;
+  });
+  const title = s.replace(/\s+/g, " ").replace(/^[\s,.]+|[\s,.]+$/g, "");
+  const base = day || pd(baseDs || todayS());
+  if (start == null) return {title, allDay: true, s: base, e: addDays(base, 1)};
+  const at = n => new Date(base.getFullYear(), base.getMonth(), base.getDate(), 0, n);
+  return {title, allDay: false, s: at(start), e: at(end != null ? end : start + (dur || 60))};
+}
+const whenLabel = o => `${fmtDate(ymd(o.s), {weekday: "short", month: "short", day: "numeric"})} · ${o.allDay ? "All day" : `${fmtT(o.s)} – ${fmtT(o.e)}`}`;
+const isoLocal = d => `${ymd(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}:00`;
+const gcTimes = o => ({startTime: isoLocal(o.s), endTime: isoLocal(o.e), allDay: o.allDay, timeZone: TZ});
+function gcQuick(id, ds){
+  return `<form data-form="gquick" data-ds="${esc(ds)}"><div class="quick"><input type="text" id="${id}" name="eq" autocomplete="off" aria-label="Add an event to Google Calendar" placeholder="Add an event… try “Dentist Tuesday 2pm”"><button class="btn primary" type="submit">${ic("plus")}Add</button></div><div class="parse" data-gparse></div></form>`;
+}
+// Writes are never repeated automatically: a failed reply can still mean Google saved it.
+async function gcWrite(tool, input){
+  try { await gcCall(tool, input, {cache: false}); return ""; }
+  catch (e) {
+    const c = e && e.code;
+    if (c === "tool_error") return "Google Calendar didn't accept that: " + String(e.message || "no reason given").slice(0, 160);
+    if (GC_DENIED.includes(c) || c === "bad_request" || c === "transform_error") return GC_MSG[c] || "Google Calendar isn't available in this view. Nothing was changed.";
+    return "No answer from Google, so this may or may not have been saved. Check the schedule before trying again.";
+  } finally { G.months.forEach(m => { m.at = 0; }); gcNeed(true); }
+}
+function eventForm(ev){
+  const isNew = !ev.id, cal = calOf(ev.cal), edit = isNew || (calWritable(cal) && ev.own);
+  const plain = ev.desc && /<[a-z][^>]*>/i.test(ev.desc) ? new DOMParser().parseFromString(ev.desc.replace(/<br\s*\/?>|<\/p>/gi, "\n"), "text/html").body.textContent : (ev.desc || "");
+  const last = ev.allDay ? addDays(ev.e, -1) : ev.e;
+  if (!edit) {
+    openModal(`${mh(esc(ev.title))}<div class="stack"><b>${esc(ev.allDay && ymd(last) !== ymd(ev.s) ? `${fmtDate(ymd(ev.s))} – ${fmtDate(ymd(last))}` : whenLabel(ev))}</b>${ev.loc ? `<div>${esc(ev.loc)}</div>` : ""}${plain ? `<div class="ev-desc">${esc(plain)}</div>` : ""}<div class="small muted">From ${esc(cal ? cal.name : GC)}. This event can only be changed in Google Calendar.</div></div>
+    <div class="modal-f"><span></span><div class="row">${ev.link ? `<a class="btn" href="${esc(ev.link)}" target="_blank" rel="noopener">Open in Google</a>` : ""}<button class="btn primary" type="button" data-act="close">Done</button></div></div>`);
+    return;
+  }
+  const cals = (G.cals || []).filter(calWritable);
+  openModal(`<form data-form="gevent" data-key="${esc(ev.key || "")}">${mh(isNew ? "New event" : "Edit event")}
+    <div class="form-grid">
+      <label class="f full">Event<input type="text" id="ge-title" name="title" required value="${esc(ev.title || "")}"></label>
+      <label class="row full" style="font-weight:600"><input type="checkbox" id="ge-all" name="allDay" data-act="ge-all" ${ev.allDay ? "checked" : ""}> All day</label>
+      <label class="f">Starts<input type="date" id="ge-sd" name="sd" required value="${ymd(ev.s)}"></label>
+      <label class="f" data-time ${ev.allDay ? "hidden" : ""}>Start time<input type="time" id="ge-st" name="st" value="${ev.allDay ? "09:00" : `${pad(ev.s.getHours())}:${pad(ev.s.getMinutes())}`}"></label>
+      <label class="f">Ends<input type="date" id="ge-ed" name="ed" required value="${ymd(last)}"></label>
+      <label class="f" data-time ${ev.allDay ? "hidden" : ""}>End time<input type="time" id="ge-et" name="et" value="${ev.allDay ? "10:00" : `${pad(ev.e.getHours())}:${pad(ev.e.getMinutes())}`}"></label>
+      <label class="f full">Location<input type="text" id="ge-loc" name="loc" value="${esc(ev.loc || "")}"></label>
+      ${isNew ? `<label class="f">Repeats<select id="ge-rep" name="rep">${[["", "Doesn't repeat"], ["FREQ=DAILY", "Every day"], ["FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR", "Weekdays"], ["FREQ=WEEKLY", "Every week"], ["FREQ=WEEKLY;INTERVAL=2", "Every 2 weeks"], ["FREQ=MONTHLY", "Every month"], ["FREQ=YEARLY", "Every year"]].map(([v, l]) => opt(v, l, "")).join("")}</select></label>
+      ${cals.length > 1 ? `<label class="f">Calendar<select id="ge-cal" name="cal">${cals.map(c => opt(c.id, c.name, ev.cal)).join("")}</select></label>` : ""}` : ""}
+      <label class="f full">Notes<textarea id="ge-desc" name="desc">${esc(plain)}</textarea></label>
+    </div>
+    ${ev.repeats ? '<div class="small muted" style="margin-top:10px">This event repeats. Changes here apply to this date only. To change the whole series, open it in Google.</div>' : ""}
+    ${ev.guests ? `<div class="small muted" style="margin-top:10px">Google will email ${ev.guests === 1 ? "the 1 guest" : `all ${ev.guests} guests`} if you change or delete this.</div>` : ""}
+    <div class="form-err" role="alert" data-err></div>
+    <div class="modal-f"><div class="row">${!isNew ? `<button class="btn danger" type="button" data-act="gc-del" data-key="${esc(ev.key)}" data-confirm="Tap again to delete">Delete</button>${ev.link ? `<a class="btn ghost" href="${esc(ev.link)}" target="_blank" rel="noopener">Open in Google</a>` : ""}` : ""}</div><div class="row"><button class="btn" type="button" data-act="close">Cancel</button><button class="btn primary" type="submit">Save event</button></div></div>
+  </form>`);
+  const f = $("#modal form"); f._ev = ev; f._plain = plain;
+}
+async function saveEvent(f, v){
+  const err = $("[data-err]", f), btn = f.querySelector("button[type=submit]"), ev = f._ev; if (btn.disabled) return;
+  const allDay = !!v.allDay, mk = (d, t) => { const x = pd(d); if (!allDay) { const [h, m] = (t || "").split(":").map(Number); if (!isFinite(h) || !isFinite(m)) return new Date(NaN); x.setHours(h, m); } return x; };
+  const o = {allDay, s: mk(v.sd, v.st), e: mk(v.ed, v.et)}; if (allDay) o.e = addDays(o.e, 1);
+  if (isNaN(o.s) || isNaN(o.e)) { err.textContent = "Add a start and end time, or choose All day."; return; }
+  if (o.e <= o.s) { err.textContent = "The end needs to be after the start."; return; }
+  const title = v.title.trim(); if (!title) { err.textContent = "Give the event a name."; return; }
+  let tool, input;
+  if (!ev.id) {
+    tool = "create_event"; input = {summary: title, ...gcTimes(o)};
+    const cal = v.cal || ev.cal; if (cal) input.calendarId = cal;
+    if (v.loc.trim()) input.location = v.loc.trim(); if (v.desc.trim()) input.description = v.desc.trim();
+    if (v.rep) input.recurrenceData = ["RRULE:" + v.rep];
+  } else { // send only what changed, so nothing else on the event is touched
+    const ch = {}; if (title !== ev.title) ch.summary = title;
+    const sameMin = (a, b) => Math.floor(a / 6e4) === Math.floor(b / 6e4);
+    if (allDay !== ev.allDay || !sameMin(o.s, ev.s) || !sameMin(o.e, ev.e)) Object.assign(ch, gcTimes(o));
+    if (v.loc.trim() !== ev.loc.trim()) ch.location = v.loc.trim();
+    if (v.desc.replace(/\r/g, "").trim() !== f._plain.replace(/\r/g, "").trim()) ch.description = v.desc.trim();
+    if (!Object.keys(ch).length) { closeModal(); return; }
+    tool = "update_event"; input = {eventId: ev.id, calendarId: ev.cal, ...ch};
+  }
+  btn.disabled = true; btn.textContent = "Saving…"; err.textContent = "";
+  const bad = await gcWrite(tool, input);
+  if (bad) { if (f.isConnected) { btn.disabled = false; btn.textContent = "Save event"; err.textContent = bad; } else toast(bad); return; }
+  if (f.isConnected) closeModal(); toast("Saved to Google Calendar");
+}
+
+/* ---------- SCHEDULE ---------- */
+const isPhone = () => matchMedia("(max-width:820px)").matches;
+const schMode = () => { const m = safeLS.get(isPhone() ? "dct.sch.phone" : "dct.sch.mac"); return m && !(isPhone() && m === "week") ? m : isPhone() ? "list" : "week"; };
+const HOUR = 48;
+function schDays(){
+  const m = schMode(), a = pd(ui.schDay);
+  if (m === "day") return [ui.schDay];
+  const s = m === "week" ? weekStartOf(a) : a;
+  return [...Array(7)].map((_, i) => ymd(addDays(s, i)));
+}
+function layoutDay(ds){ // side-by-side columns for overlapping events
+  const a = pd(ds), b = addDays(a, 1); const min = d => d <= a ? 0 : d >= b ? 1440 : d.getHours() * 60 + d.getMinutes();
+  const list = dayEvents(ds).filter(e => !e.allDay && !(e.s <= a && e.e >= b)).map(e => { const top = min(e.s); return {e, top, end: Math.max(top + 25, min(e.e))}; });
+  let group = [], gEnd = -1; const close = () => { const n = Math.max(0, ...group.map(x => x.col + 1)); group.forEach(x => { x.n = n; }); group = []; };
+  list.sort((x, y) => x.top - y.top || y.end - x.end).forEach(x => { if (x.top >= gEnd) { close(); gEnd = -1; } const used = group.filter(g => g.end > x.top).map(g => g.col); x.col = 0; while (used.includes(x.col)) x.col++; group.push(x); gEnd = Math.max(gEnd, x.end); });
+  close(); return list;
+}
+function schGrid(days){
+  const t = todayS(), now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
+  const top = ds => dayEvents(ds).filter(e => e.allDay || (e.s <= pd(ds) && e.e >= addDays(pd(ds), 1)));
+  return `<div class="tg" style="--n:${days.length}">
+    <div class="tg-head"><span></span>${days.map(ds => `<button class="tg-d ${ds === t ? "today" : ""}" data-act="sch-day" data-ds="${ds}"><span>${DOW[pd(ds).getDay()]}</span><b>${pd(ds).getDate()}</b></button>`).join("")}</div>
+    <div class="tg-all"><span class="tg-l">All day</span>${days.map(ds => `<div>${top(ds).map(e => `<button class="tg-chip ${evCls(e)}" data-act="gc-open" data-key="${esc(e.key)}" title="${esc(e.title)}">${esc(e.title)}</button>`).join("")}${sortTasks(dayTasks(ds, ui.person), ds).map(x => `<button class="tg-chip task-chip ${doneOn(x, ds) ? "done" : ""}" data-act="edit-task" data-id="${esc(x.id)}" title="Task: ${esc(x.title)}">${esc(x.title)}</button>`).join("")}</div>`).join("")}</div>
+    <div class="tg-scroll" id="tg-scroll"><div class="tg-body" style="height:${24 * HOUR}px"><div class="tg-hours">${[...Array(23)].map((_, i) => `<span style="top:${(i + 1) * HOUR}px">${fmtT(new Date(2000, 0, 1, i + 1))}</span>`).join("")}</div>
+      ${days.map(ds => `<div class="tg-col ${ds === t ? "today" : ""}" data-act="sch-slot" data-ds="${ds}">${layoutDay(ds).map(x => `<button class="tg-ev ${evCls(x.e)}" style="top:${x.top * HOUR / 60}px;height:${(x.end - x.top) * HOUR / 60 - 2}px;left:${x.col / x.n * 100}%;width:calc(${100 / x.n}% - 3px)" data-act="gc-open" data-key="${esc(x.e.key)}" title="${esc(`${x.e.title}\n${evWhen(x.e, ds)}`)}"><b>${esc(x.e.title)}</b><span class="num">${esc(evWhen(x.e, ds))}</span></button>`).join("")}${ds === t ? `<i class="tg-now" style="top:${nowMin * HOUR / 60}px"></i>` : ""}</div>`).join("")}
+    </div></div></div>`;
+}
+function schList(days){
+  const t = todayS();
+  const ws = weekStartOf(pd(ui.schDay)); const strip = [...Array(7)].map((_, i) => ymd(addDays(ws, i)));
+  return `<div class="weekstrip">${strip.map(ds => { const n = dayEvents(ds).length + dayTasks(ds, ui.person).length; return `<button class="wday ${ds === t ? "today" : ""} ${ds === ui.schDay ? "sel" : ""}" data-act="sch-pick" data-ds="${ds}" aria-label="${esc(fmtDate(ds, {weekday: "long", month: "long", day: "numeric"}))}"><div class="small muted">${DOW[pd(ds).getDay()][0]}</div><div class="n">${pd(ds).getDate()}</div><div class="dots">${"<i class='on'></i>".repeat(Math.min(3, n))}</div></button>`; }).join("")}</div>
+  <div class="card">${days.map(ds => { const ev = dayEvents(ds), tk = sortTasks(dayTasks(ds, ui.person), ds);
+    return `<section class="sch-day"><div class="row between"><h2>${esc(rangeLabel("day", ds))}</h2><button class="btn icon ghost" data-act="gc-new" data-ds="${ds}" aria-label="Add an event on ${esc(fmtDate(ds))}">${ic("plus")}</button></div>
+      ${ev.map(e => evRow(e, ds)).join("")}${tk.length ? `<div class="tlist">${tk.map(x => taskRow(x, ds)).join("")}</div>` : ""}${!ev.length && !tk.length ? `<div class="small muted">${gcLoading(ds) ? "Loading…" : "Nothing planned"}</div>` : ""}</section>`; }).join("")}</div>`;
+}
+function vSchedule(){
+  const m = schMode(), days = schDays(), a = pd(days[0]), b = pd(days[days.length - 1]);
+  const title = m === "day" ? rangeLabel("day", days[0]) : `${fmtDate(days[0])} – ${fmtDate(days[6], a.getMonth() === b.getMonth() ? {day: "numeric"} : undefined)}`;
+  return `
+  <div class="page-h"><h1>${esc(title)}</h1>
+    <div class="row"><div class="seg">${[["week", "Week"], ["day", "Day"], ["list", "List"]].filter(([k]) => k !== "week" || !isPhone()).map(([k, l]) => `<button data-act="sch-mode" data-k="${k}" class="${m === k ? "on" : ""}">${l}</button>`).join("")}</div>
+    <button class="btn icon" data-act="sch-shift" data-n="-1" aria-label="Earlier">${ic("left")}</button><button class="btn sm" data-act="sch-today">Today</button><button class="btn icon" data-act="sch-shift" data-n="1" aria-label="Later">${ic("right")}</button></div></div>
+  ${gcNotice()}
+  ${G.mcp && !G.blocked ? gcQuick("gq-sch", m === "week" ? (days.includes(todayS()) ? todayS() : days[0]) : ui.schDay) : ""}
+  ${m === "list" ? schList(days) : `<div class="card tg-card">${schGrid(days)}</div>`}
+  <div class="row between">${personSeg()}<div class="row small">${(G.cals || []).map(c => `<label class="row" style="gap:6px"><input type="checkbox" id="cal-${c.i}" data-act="gc-cal" data-cal="${esc(c.id)}" ${gcHidden.has(c.id) ? "" : "checked"}><i class="cal-dot cal-${c.i % 4}"></i>${esc(c.name)}</label>`).join("")}</div></div>
+  ${G.mcp ? '<div class="small muted">Only you see your Google events here. Tasks are shared with your partner.</div>' : ""}`;
+}
+function todayEvents(){
+  if (!G.mcp) return "";
+  const t = todayS(), ev = dayEvents(t);
+  return `<div class="card"><div class="card-h"><h2>On your calendar</h2><a class="small" href="#schedule">Open schedule</a></div>
+    ${G.err ? gcNotice() : ev.length ? ev.map(e => evRow(e, t)).join("") : `<div class="small muted">${gcLoading(t) ? "Loading your calendar…" : "Nothing on your calendar today."}</div>`}
+    ${G.blocked ? "" : `<div style="margin-top:12px">${gcQuick("gq-today", t)}</div>`}</div>`;
+}
+setInterval(() => { if (!document.hidden) { gcNeed(); if (view() === "schedule" || view() === "today") scheduleRender(); } }, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { G.months.forEach(m => { if (Date.now() - m.at > 15000) m.at = 0; }); gcNeed(); } });
+matchMedia("(max-width:820px)").addEventListener("change", () => scheduleRender());
+document.addEventListener("scroll", e => { if (e.target.id === "tg-scroll") ui.schScroll = e.target.scrollTop; }, {capture: true, passive: true});
+document.addEventListener("keydown", e => {
+  if (view() !== "schedule" || e.metaKey || e.ctrlKey || e.altKey || $("#modal").innerHTML || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  const act = {ArrowLeft: ["sch-shift", -1], ArrowRight: ["sch-shift", 1], t: ["sch-today"], n: ["gc-new"]}[e.key]; if (!act) return;
+  e.preventDefault(); schAct(act[0], {n: act[1], ds: ui.schDay});
+});
+function schAct(a, d, e){
+  const newAt = (ds, h) => { const s = pd(ds); s.setHours(h, 0); eventForm({s, e: new Date(+s + 36e5), allDay: false, cal: (G.cals || []).filter(calWritable).map(c => c.id)[0]}); };
+  switch (a) {
+    case "sch-mode": safeLS.set(isPhone() ? "dct.sch.phone" : "dct.sch.mac", d.k); break;
+    case "sch-shift": ui.schDay = ymd(addDays(pd(ui.schDay), +d.n * (schMode() === "day" ? 1 : 7))); break;
+    case "sch-today": ui.schDay = todayS(); ui.schScroll = null; break;
+    case "sch-pick": ui.schDay = d.ds; break;
+    case "sch-day": ui.schDay = d.ds; safeLS.set(isPhone() ? "dct.sch.phone" : "dct.sch.mac", "day"); break;
+    case "sch-slot": { if (!G.mcp || G.blocked) return true; const y = e.clientY - e.target.closest(".tg-col").getBoundingClientRect().top; newAt(d.ds, clamp(Math.floor(y / HOUR), 0, 23)); return true; }
+    case "gc-new": if (!G.mcp || G.blocked) { toast("Google Calendar isn't available right now."); return true; } newAt(d.ds, d.ds === todayS() ? Math.min(23, new Date().getHours() + 1) : 9); return true;
+    case "gc-open": { const ev = gcFind(d.key); if (ev) eventForm(ev); return true; }
+    case "gc-retry": G.err = null; G.blocked = false; G.partial = ""; gcNeed(true); break;
+    case "gc-del": { const ev = gcFind(d.key) || ($("#modal form") || {})._ev; if (!ev) return true; const box = $("#modal .modal"); box.querySelectorAll("button").forEach(b => { b.disabled = true; });
+      gcWrite("delete_event", {eventId: ev.id, calendarId: ev.cal}).then(bad => { if (bad) { box.querySelectorAll("button").forEach(b => { b.disabled = false; }); const x = $("[data-err]", box); if (box.isConnected && x) x.textContent = bad; else toast(bad); } else { if (box.isConnected) closeModal(); toast("Deleted from Google Calendar"); } }); return true; }
+    default: return false;
+  }
+  render(); return true;
 }
 
 /* ---------- WEEKLY CHECK-IN ---------- */
@@ -1138,7 +1500,7 @@ window.__buildSamples = buildSamples;
 
 /* ---------- events ---------- */
 let toastT;
-function toast(msg){ $("#toast").innerHTML = `<div class="toast" role="status">${esc(msg)}</div>`; clearTimeout(toastT); toastT = setTimeout(() => { $("#toast").innerHTML = ""; }, 2600); }
+function toast(msg){ $("#toast").innerHTML = `<div class="toast" role="status">${esc(msg)}</div>`; clearTimeout(toastT); toastT = setTimeout(() => { $("#toast").innerHTML = ""; }, Math.max(2600, msg.length * 60)); }
 function findBase(el){ try { return JSON.parse(el.dataset.base || "{}"); } catch { return {}; } }
 
 document.addEventListener("click", e => {
@@ -1146,6 +1508,7 @@ document.addEventListener("click", e => {
   const a = el.dataset.act, d = el.dataset;
   if (el.tagName === "INPUT" || el.tagName === "SELECT") return; // handled on change
   if (d.confirm && !el.dataset.armed) { e.preventDefault(); el.dataset.armed = "1"; const old = el.textContent; el.textContent = d.confirm; setTimeout(() => { if (el.isConnected) { delete el.dataset.armed; el.textContent = old; } }, 3500); return; }
+  if (/^(sch|gc)-/.test(a) && schAct(a, d, e)) return;
   switch (a) {
     case "scrim": if (e.target === el) closeModal(); return;
     case "close": closeModal(); importState = null; return;
@@ -1193,7 +1556,10 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("change", e => {
   const el = e.target; const a = el.dataset.act;
-  if (a === "showdone") { ui.showDone = el.checked; render(); }
+  if (a === "gc-cal") { if (el.checked) gcHidden.delete(el.dataset.cal); else gcHidden.add(el.dataset.cal); safeLS.set("dct.gc.hidden", JSON.stringify([...gcHidden])); if (el.checked) gcNeed(true); render(); }
+  else if (a === "ge-all") el.closest("form").querySelectorAll("[data-time]").forEach(x => { x.hidden = el.checked; });
+  else if (el.id === "ge-sd" && el.value) { const ed = $("#ge-ed"); if (ed.value < el.value) ed.value = el.value; }
+  else if (a === "showdone") { ui.showDone = el.checked; render(); }
   else if (a === "csv" && el.files[0]) { const file = el.files[0]; file.text().then(txt => { const rows = parseCSV(txt.replace(/^﻿/, "")); if (rows.length < 2) { toast("That file has no data rows."); return; } const head = rows[0].map(h => h.trim()); const map = guessMap(head); const mode = (map.viewers >= 0 || head.some(h => /items sold|duration|show sales|total sales/i.test(h))) ? "streams" : "orders"; importState = {name: file.name, head, rows: rows.slice(1), map, mode}; importModal(); }); }
   else if (a === "imap") { importState.map[el.dataset.k] = +el.value; importModal(); }
   else if (a === "restore" && el.files[0]) el.files[0].text().then(txt => { try { const o = JSON.parse(txt); let n = 0; COLS.forEach(c => (o[c] ? Object.values(o[c]) : []).forEach(x => { if (x && typeof x === "object") { put(c, {...x, id: String(x.id || uid())}); n++; } })); toast(`Restored ${n} items`); } catch { toast("That file isn't a tracker backup."); } });
@@ -1204,12 +1570,16 @@ const bindTimers = {};
 document.addEventListener("input", e => {
   const el = e.target;
   if (el.dataset.bind) { const [col, id, field] = el.dataset.bind.split("/"); clearTimeout(bindTimers[el.dataset.bind]); bindTimers[el.dataset.bind] = setTimeout(() => { const doc = S[col].get(id) || {id}; if ((doc[field] || "") !== el.value) put(col, {...doc, id, [field]: el.value}); }, 700); }
+  if (el.name === "eq") { const f = el.closest("form"); const o = el.value.trim() ? parseEvent(el.value, f.dataset.ds) : null; $("[data-gparse]", f).innerHTML = o ? `<span class="chip">${esc(whenLabel(o))}</span>` : ""; }
   if (el.name === "q") { const f = el.closest("form"); const {tags} = parseQuick(el.value, findBase(f)); $("[data-parse]", f).innerHTML = tags.map(t => `<span class="chip">${esc(t)}</span>`).join(""); }
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#modal").innerHTML) { closeModal(); importState = null; } });
 document.addEventListener("submit", e => {
   const f = e.target; const kind = f.dataset.form; if (!kind) return; e.preventDefault();
   const v = Object.fromEntries(new FormData(f).entries());
+  if (kind === "gevent") { saveEvent(f, v); return; }
+  if (kind === "gquick") { const btn = f.querySelector("button"); if (!v.eq.trim() || btn.disabled) return; const o = parseEvent(v.eq, f.dataset.ds); if (!o.title) { toast("Add a name for the event."); return; }
+    btn.disabled = true; gcWrite("create_event", {summary: o.title, ...gcTimes(o)}).then(bad => { btn.disabled = false; if (bad) { toast(bad); return; } f.reset(); $("[data-gparse]", f).innerHTML = ""; if (view() === "schedule" && !schDays().includes(ymd(o.s))) ui.schDay = ymd(o.s); if (document.activeElement && f.contains(document.activeElement)) document.activeElement.blur(); toast(`Added: ${whenLabel(o)}`); render(); }); return; }
   if (kind === "quick") { if (!v.q.trim()) return; const {o} = parseQuick(v.q, findBase(f)); if (!o.title) return; put("tasks", {...o, priority: o.priority ?? 1, repeat: o.repeat || "none", done: false, created: new Date().toISOString()}); f.reset(); $("[data-parse]", f).innerHTML = ""; toast("Task added"); setTimeout(() => { const i = document.getElementById(f.querySelector("input").id); if (i) i.focus(); }, 30); return; }
   if (kind === "task") { const old = S.tasks.get(f.dataset.id) || {created: new Date().toISOString(), done: false}; put("tasks", {...old, id: f.dataset.id || undefined, title: v.title.trim(), owner: v.owner, horizon: v.repeat !== "none" ? "day" : v.horizon, date: v.date || todayS(), repeat: v.repeat, priority: +v.priority, category: v.category.trim(), notes: v.notes.trim()}); closeModal(); return; }
   if (kind === "goal") { const old = S.goals.get(f.dataset.id) || {created: new Date().toISOString()}; const ms = (v.milestones || "").split("\n").map(x => x.trim()).filter(Boolean).map(t => ((old.milestones || []).find(m => m.t === t)) || {t, done: false}); if (v.end < v.start) { toast("The end date is before the start date."); return; } put("goals", {...old, id: f.dataset.id || undefined, title: v.title.trim(), kind: v.kind, owner: v.owner, start: v.start, end: v.end, metric: v.metric || "gross", target: num(v.target), unit: v.unit || "", current: num(v.current), milestones: ms, why: v.why.trim()}); closeModal(); toast("Goal saved"); return; }
@@ -1239,14 +1609,17 @@ function render(){
   if (backend === "pending") return;
   if (backend === "cloud" && loadedCols.size < COLS.length && !offlineNote && !COLS.some(c => S[c].size)) { $("#view").innerHTML = '<div class="loading">Loading your shared tracker…</div>'; return; }
   const v = view();
-  const fn = {today: vToday, tasks: vTasks, goals: vGoals, sales: vSales, live: vLive, habits: vHabits, calendar: vCalendar, review: vReview, settings: vSettings}[v];
+  const fn = {today: vToday, schedule: vSchedule, tasks: vTasks, goals: vGoals, sales: vSales, live: vLive, habits: vHabits, calendar: vCalendar, review: vReview, settings: vSettings}[v];
   const scroll = window.scrollY;
   $("#view").innerHTML = (offlineNote ? '<div class="banner">Can\'t reach your shared data right now. What you see may be out of date.</div>' : "") + fn();
   window.scrollTo(0, scroll);
+  const tg = $("#tg-scroll"); if (tg) { if (ui.schScroll == null) ui.schScroll = 7 * HOUR; tg.scrollTop = ui.schScroll; }
+  gcNeed();
   document.title = "Daily Cook Tracker";
 }
 renderChrome();
 initStore();
+initCalendar();
 })();
 </script>
 
