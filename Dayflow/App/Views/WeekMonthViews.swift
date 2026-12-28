@@ -223,7 +223,7 @@ struct Dots: View {
     @Environment(Planner.self) private var planner
     var body: some View {
         let events = planner.calendar.events(on: day).filter { $0.taskID == nil }.map { Theme.shade($0.tint) }
-        let todo = tasks.filter { !$0.isDone && $0.belongs(to: day) }.map { $Theme.accent }
+        let todo = tasks.filter { !$0.isDone && $0.belongs(to: day) }.map { _ in Theme.accent }
         HStack(spacing: 3) {
             ForEach(Array((events + todo).prefix(4).enumerated()), id: \.offset) { Circle().fill($0.element).frame(width: 5, height: 5) }
         }
