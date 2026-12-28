@@ -9,6 +9,9 @@ showSwp = input.bool(true, "Liquidity sweeps")
 showVwp = input.bool(true, "Session VWAP")
 gapAtr = input.float(0.3, "Smallest gap to draw (x ATR)", minval = 0, step = 0.1)
 rr = input.float(3.0, "Target (x risk)", minval = 0.5, step = 0.5)
+showCoach = input.bool(true, "Coach panel")
+coachPos = input.string("Top right", "Coach panel position", options = ["Top right", "Bottom right", "Top left", "Bottom left"])
+coachAlerts = input.bool(true, "Coach alerts (range set, trade finished, sit out)")
 costPct = input.float(0.01, "Cost per side: fee + spread (%)", minval = 0, step = 0.005)
 
 string NY = "America/New_York"
@@ -108,6 +111,7 @@ var int posBar = 0
 var float entry = na
 var float stop = na
 var float target = na
+var float costOpen = 0.0
 var line lE = na
 var line lS = na
 var line lT = na
@@ -123,6 +127,8 @@ if pos != 0 and bar_index > posBar and barstate.isconfirmed
         float at = hitStop ? stop : hitTgt ? target : close
         label.new(bar_index, at, res, style = label.style_label_left, color = hitStop ? DN : hitTgt ? UP : MUTE, textcolor = color.white, size = size.small)
         pos := 0
+        if coachAlerts
+            alert("Coach " + syminfo.ticker + ": the overlay's trade ended at " + (hitStop ? "its stop. One planned loss is part of the plan." : hitTgt ? "its target. Log it." : "the session close. Be flat.") + " No more trades here today.", alert.freq_once_per_bar_close)
 
 // Opening range breakout
 int dir = close > orH ? 1 : close < orL ? -1 : 0
@@ -136,6 +142,7 @@ if signal
     stop := close - dir * risk
     target := close + dir * risk * rr
     float costR = 2 * costPct / 100 * close / risk
+    costOpen := costR
     color c = dir > 0 ? UP : DN
     lE := line.new(bar_index, entry, bar_index + 1, entry, color = c, width = 2)
     lS := line.new(bar_index, stop, bar_index + 1, stop, color = DN, style = line.style_dashed)
@@ -147,7 +154,92 @@ if signal
 
 plot(signal ? dir : 0, "Signal", display = display.data_window)
 
-var table info = table.new(position.top_right, 1, 1, bgcolor = color.new(color.black, 20))
-if barstate.islast
-    string s = not tfOk ? "Use a 5-minute chart" : not sess ? "New York session closed" : mins < 600 ? "Building opening range" : pos != 0 ? (pos > 0 ? "Long open" : "Short open") : traded ? "Done for today" : mins < 720 ? "Waiting for breakout" : "No trade today"
-    table.cell(info, 0, 0, s, text_color = color.white, text_size = size.normal)
+// Coach alerts for the two moments when doing nothing is the right move
+if coachAlerts and tfOk and sess and barstate.isconfirmed
+    if mins < 600 and mins + tfMin >= 600
+        alert("Coach " + syminfo.ticker + ": range set. Buy only on a close above " + str.tostring(orH, format.mintick) + ", sell only on a close below " + str.tostring(orL, format.mintick) + ".", alert.freq_once_per_bar_close)
+    if mins < 720 and mins + tfMin >= 720 and not traded
+        alert("Coach " + syminfo.ticker + ": no breakout before noon New York. Sit out today.", alert.freq_once_per_bar_close)
+
+// Live coach panel: updates on every price tick
+panelAt = switch coachPos
+    "Bottom right" => position.bottom_right
+    "Top left" => position.top_left
+    "Bottom left" => position.bottom_left
+    => position.top_right
+var table coach = table.new(panelAt, 2, 5, bgcolor = color.new(#07130d, 5), border_color = color.new(#ffffff, 85), border_width = 1)
+
+row(int r, string head, string txt, color c) =>
+    table.cell(coach, 0, r, head, text_color = color.new(#ffffff, 35), text_halign = text.align_left, text_size = size.normal)
+    table.cell(coach, 1, r, txt, text_color = c, text_halign = text.align_left, text_size = size.normal)
+
+if showCoach and barstate.islast
+    string now = ""
+    string act = ""
+    string why = ""
+    color c = color.white
+    if not tfOk
+        now := "Wrong chart timeframe"
+        act := "Switch to a 5-minute chart"
+        why := "The rules were tested on 5-minute candles"
+    else if not sess
+        now := "New York session is closed"
+        act := "No trades. Review your journal"
+        why := "Testing only covered 9:30 to 4:00 New York"
+    else if mins < 600
+        now := "Building the opening range"
+        act := "Hands off until 10:00 New York"
+        why := "These 30 minutes set today's two key levels"
+    else if pos != 0
+        float r = pos * (close - entry) / math.abs(entry - stop)
+        now := (pos > 0 ? "Buy signal active, " : "Sell signal active, ") + (r >= 0 ? "+" : "") + str.tostring(r, "0.0") + "R"
+        if costOpen > 0.15
+            act := "Skip it: costs are too high"
+            why := "Costs would eat " + str.tostring(costOpen, "0.00") + "R of this trade"
+            c := #ff7aa5
+        else if mins >= 930
+            act := "If you are in, be flat by 4:00 New York"
+            why := "Holding overnight was not tested"
+            c := #ff7aa5
+        else if bar_index - posBar > 1
+            act := "In it: leave stop and target alone\nNot in: do not chase"
+            why := "About 4 in 10 win, so winners must run"
+        else
+            act := "Stop " + str.tostring(stop, format.mintick) + ", target " + str.tostring(target, format.mintick)
+            why := "Set the stop before anything else"
+            c := #3ddc97
+    else if traded
+        now := "Today's signal is finished"
+        act := "Stop trading this market today"
+        why := "The tested plan takes one trade a day"
+    else if mins >= 720
+        now := "No breakout before noon"
+        act := "Sit out today"
+        why := "Later breakouts were not tested"
+    else if dir != 0
+        now := dir > 0 ? "Price is above the range" : "Price is below the range"
+        act := "Wait for this candle to close"
+        why := "A poke that closes back inside is no signal"
+        c := #ffd166
+    else
+        now := "Inside the opening range"
+        act := "Buy only on a close above " + str.tostring(orH, format.mintick) + "\nSell only on a close below " + str.tostring(orL, format.mintick)
+        why := "No close outside the range means no trade"
+    string lean = not sess or na(vwapS) ? "Waiting for the session" : close > vwapS ? "Above VWAP: buyers lead today" : "Below VWAP: sellers lead today"
+    string gap = "No open gap nearby"
+    float best = na
+    if array.size(gaps) > 0
+        for i = 0 to array.size(gaps) - 1
+            box g = array.get(gaps, i)
+            float t = box.get_top(g)
+            float b = box.get_bottom(g)
+            float d = close > t ? close - t : close < b ? b - close : 0.0
+            if na(best) or d < best
+                best := d
+                string kind = array.get(gapDir, i) > 0 ? "bullish" : "bearish"
+                gap := (d == 0 ? "Price is inside a " + kind + " gap" : "Nearest is " + kind + ", " + (close > t ? "below" : "above")) + "\n" + str.tostring(b, format.mintick) + " to " + str.tostring(t, format.mintick) + ". Study only"
+    row(0, "Now", now, color.white)
+    row(1, "Do", act, c)
+    row(2, "Why", why, color.white)
+    row(3, "Trend", lean, color.white)
+    row(4, "Gap", gap, color.white)
